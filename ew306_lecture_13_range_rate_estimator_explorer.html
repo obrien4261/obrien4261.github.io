@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EW306 Lecture 13: Range Rate Estimator Explorer</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & STIX Two Text Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#091824',
+              900: '#0f2537',
+              800: '#173752',
+              700: '#1f496d',
+            },
+            gold: {
+              500: '#d4a017',
+              600: '#b8860b',
+              100: '#fdf6e3',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            math: ['"STIX Two Text"', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .math-var {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: italic;
+    }
+    .dropzone-active {
+      border-color: #d4a017 !important;
+      background-color: #fdf6e3 !important;
+    }
+    /* Custom slider thumb */
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #0f2537;
+      border: 2px solid #d4a017;
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #0f2537;
+      border: 2px solid #d4a017;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Top Academic Header -->
+  <header class="bg-navy-900 text-white shadow-lg border-b-4 border-gold-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-xs font-bold tracking-wider uppercase bg-gold-500 text-navy-950 rounded">EW306</span>
+            <span class="text-xs text-slate-300 uppercase tracking-wider font-medium">Lecture 13 Interactive Explorer</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight mt-1">
+            Estimating Range Rate: Euler Approximation, High-Pass Filter, Observer
+          </h1>
+        </div>
+
+        <!-- Dataset Status & Upload Button -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div id="dataBadge" class="px-3 py-1.5 rounded-lg bg-navy-800 border border-slate-600 text-xs flex items-center gap-2">
+            <span id="dataDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <span id="dataStatusText" class="font-mono text-slate-200">Loading dataset...</span>
+          </div>
+          <button id="uploadCsvBtn" type="button"
+            class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-gold-500 hover:bg-gold-600 text-navy-950 transition flex items-center gap-1.5 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Load CSV
+          </button>
+          <input id="csvFileInput" type="file" accept=".csv,.txt" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+
+    <!-- Left Control Panel -->
+    <aside class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
+
+      <!-- Cutoff Frequency Control Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between mb-1">
+          <label for="wcNumber" class="text-xs font-bold uppercase tracking-wider text-navy-900">
+            Cutoff Frequency (<span class="math-var text-sm normal-case">ω<sub>c</sub></span>)
+          </label>
+          <span class="text-[11px] text-slate-500 font-medium">Shared: Observer &amp; HPF</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+          Adjust <span class="math-var text-navy-900 font-semibold">ω<sub>c</sub></span> (rad/s) to observe the trade-off between steady-state noise attenuation and convergence rate (<span class="math-var">t<sub>s</sub></span>).
+        </p>
+
+        <div class="flex items-center gap-3 mb-3">
+          <input id="wcSlider" type="range" min="1" max="150" step="0.5" value="25"
+            class="flex-1 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+          <div class="flex items-center gap-1">
+            <input id="wcNumber" type="number" min="0.5" max="500" step="0.5" value="25"
+              class="w-20 px-2.5 py-1.5 text-center font-mono text-sm font-bold text-navy-900 rounded-lg border border-slate-300 focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 outline-none" />
+            <span class="text-xs text-slate-500 font-mono">rad/s</span>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="flex flex-wrap gap-1.5">
+          <span class="text-[11px] text-slate-400 self-center mr-1">Presets:</span>
+          <button type="button" onclick="setWc(5)"   class="preset-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-slate-100 hover:bg-navy-900 hover:text-white text-navy-900 transition">5</button>
+          <button type="button" onclick="setWc(10)"  class="preset-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-slate-100 hover:bg-navy-900 hover:text-white text-navy-900 transition">10</button>
+          <button type="button" onclick="setWc(25)"  class="preset-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-slate-100 hover:bg-navy-900 hover:text-white text-navy-900 transition">25</button>
+          <button type="button" onclick="setWc(50)"  class="preset-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-slate-100 hover:bg-navy-900 hover:text-white text-navy-900 transition">50</button>
+          <button type="button" onclick="setWc(100)" class="preset-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-slate-100 hover:bg-navy-900 hover:text-white text-navy-900 transition">100</button>
+        </div>
+
+        <!-- Action: Log to Comparison Table -->
+        <button id="recordTrialBtn" type="button"
+          class="mt-4 w-full py-2 px-3 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Record Current <span class="math-var text-sm">ω<sub>c</sub></span> to Table
+        </button>
+      </div>
+
+      <!-- Plot Display Controls -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-navy-900">Plot Options</div>
+
+        <div class="space-y-2 text-xs">
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="flex items-center gap-2">
+              <span class="w-3 h-0.5 border-t-2 border-dotted border-slate-500 inline-block"></span>
+              Show Euler Approximation
+            </span>
+            <input id="chkEuler" type="checkbox" checked class="rounded text-navy-900 focus:ring-navy-700" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="flex items-center gap-2">
+              <span class="w-3 h-1 rounded bg-amber-500 inline-block"></span>
+              Show High-Pass Filter
+            </span>
+            <input id="chkHpf" type="checkbox" checked class="rounded text-navy-900 focus:ring-navy-700" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="flex items-center gap-2">
+              <span class="w-3 h-1 rounded bg-blue-600 inline-block"></span>
+              Show Observer
+            </span>
+            <input id="chkObs" type="checkbox" checked class="rounded text-navy-900 focus:ring-navy-700" />
+          </label>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <label class="flex items-center justify-between cursor-pointer select-none text-xs">
+            <span class="text-slate-600">Lock Rate Error Y-Axis (<span class="font-mono">±100</span> m/s)</span>
+            <input id="chkLockY" type="checkbox" checked class="rounded text-navy-900 focus:ring-navy-700" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Model & Observer Equations Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 text-xs text-slate-600 space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-navy-900 mb-1">Estimator Equations</div>
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 font-mono text-[11px]">
+          <div class="flex justify-between">
+            <span class="text-slate-500">HPF:</span>
+            <span class="text-navy-900 font-semibold">H<sub>hpf</sub>(s) = ω<sub>c</sub>s / (s + ω<sub>c</sub>)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Observer p<sub>c</sub>(s):</span>
+            <span class="text-navy-900 font-semibold">s² + 1.41ω<sub>c</sub>s + ω<sub>c</sub>²</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Output C:</span>
+            <span id="cMatrixText" class="text-navy-900 font-semibold">[c₁, 0]</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Gain L:</span>
+            <span id="lMatrixText" class="text-navy-900 font-semibold">[l₁; l₂]</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Sample dt / N:</span>
+            <span id="dtText" class="text-navy-900 font-semibold">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dropzone for lect13_hw_data.csv -->
+      <div id="csvDropzone"
+        class="border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-3.5 text-center cursor-pointer transition bg-white hover:bg-slate-50">
+        <p class="text-xs font-semibold text-navy-900">
+          Drop <span class="font-mono">lect13_hw_data.csv</span> here
+        </p>
+        <p class="text-[11px] text-slate-500 mt-0.5">
+          5 cols: <span class="font-mono">[t, rate, meas, rate_true, rng_true]</span>
+        </p>
+      </div>
+    </aside>
+
+    <!-- Right Main Visualization Area -->
+    <main class="flex-1 min-w-0 flex flex-col gap-5">
+
+      <!-- Live Performance Metric Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Euler Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 border-t-4 border-t-slate-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Euler Approximation</span>
+            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-slate-100 text-slate-600">Unfiltered</span>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <div>
+              <div class="text-[11px] text-slate-500">Noise (<span class="math-var">σ<sub>ss</sub></span>)</div>
+              <div id="kpiEulerNoise" class="text-lg font-mono font-bold text-navy-900">—</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Settling (<span class="math-var">t<sub>s</sub></span>)</div>
+              <div class="text-lg font-mono font-bold text-slate-500">0.00 s</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HPF Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 border-t-4 border-t-amber-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-700">2. High-Pass Filter</span>
+            <span id="badgeHpfWc" class="px-2 py-0.5 text-[10px] font-mono rounded bg-amber-50 text-amber-800">ω_c = 25</span>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <div>
+              <div class="text-[11px] text-slate-500">Noise (<span class="math-var">σ<sub>ss</sub></span>)</div>
+              <div id="kpiHpfNoise" class="text-lg font-mono font-bold text-navy-900">—</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Settling (<span class="math-var">t<sub>s</sub></span>)</div>
+              <div id="kpiHpfTs" class="text-lg font-mono font-bold text-navy-900">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Observer Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 border-t-4 border-t-blue-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-700">3. Observer</span>
+            <span id="badgeObsWc" class="px-2 py-0.5 text-[10px] font-mono rounded bg-blue-50 text-blue-800">ω_c = 25</span>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <div>
+              <div class="text-[11px] text-slate-500">Noise (<span class="math-var">σ<sub>ss</sub></span>)</div>
+              <div id="kpiObsNoise" class="text-lg font-mono font-bold text-navy-900">—</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Settling (<span class="math-var">t<sub>s</sub></span>)</div>
+              <div id="kpiObsTs" class="text-lg font-mono font-bold text-navy-900">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plot Navigation Tabs & Canvas Container -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Tab Bar -->
+        <div class="border-b border-slate-200 px-4 pt-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+          <div class="flex gap-1" role="tablist">
+            <button type="button" id="tabBtnErrors" onclick="switchView('errors')"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 transition">
+              Estimation Errors (Demo Figure)
+            </button>
+            <button type="button" id="tabBtnSignals" onclick="switchView('signals')"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 transition">
+              Raw Range &amp; Speed Estimates
+            </button>
+            <button type="button" id="tabBtnBode" onclick="switchView('bode')"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 transition">
+              Bode Plot (Observer vs. HPF)
+            </button>
+          </div>
+        </div>
+
+        <!-- View 1: Estimation Errors (Mirrors lect13_demo_hw.m Figure 2) -->
+        <div id="viewErrors" class="p-4 sm:p-5 space-y-5">
+          <!-- Subplot 211: Range Estimation Error -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-navy-900">
+                Range Estimation Error: <span class="font-mono normal-case text-slate-500">rng_true − estimate (m)</span>
+              </h3>
+              <div class="flex flex-wrap items-center gap-4 text-[11px]">
+                <span class="flex items-center gap-1.5">
+                  <span class="inline-block w-3.5 h-0.5 bg-slate-400"></span>
+                  Measurement noise (<span class="font-mono">rng_true − meas</span>)
+                </span>
+                <span class="flex items-center gap-1.5">
+                  <span class="inline-block w-3.5 h-1 rounded bg-blue-600"></span>
+                  Observer estimation error (<span class="font-mono">rng_true − ẑ₁</span>)
+                </span>
+              </div>
+            </div>
+            <div class="w-full h-56 sm:h-64 relative">
+              <canvas id="canvasRangeErr" class="w-full h-full block rounded-lg bg-white border border-slate-200"></canvas>
+            </div>
+          </div>
+
+          <!-- Subplot 212: Range Rate Estimation Error -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-navy-900">
+                Range Rate Estimation Error: <span class="font-mono normal-case text-slate-500">rate_true − estimate (m/s)</span>
+              </h3>
+              <div id="rateErrLegend" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+                <!-- Populated dynamically with live noise & ts -->
+              </div>
+            </div>
+            <div class="w-full h-64 sm:h-72 relative">
+              <canvas id="canvasRateErr" class="w-full h-full block rounded-lg bg-white border border-slate-200"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 2: Raw Signals (Mirrors lect13_demo_hw.m Figure 1 + Overlays) -->
+        <div id="viewSignals" class="hidden p-4 sm:p-5 space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-navy-900">Measured vs. True Range (m)</h3>
+                <div class="flex items-center gap-3 text-[11px]">
+                  <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-slate-400 inline-block"></span>Measured</span>
+                  <span class="flex items-center gap-1"><span class="w-3 h-1 rounded bg-emerald-600 inline-block"></span>True</span>
+                </div>
+              </div>
+              <div class="w-full h-64 relative">
+                <canvas id="canvasRawRange" class="w-full h-full block rounded-lg bg-white border border-slate-200"></canvas>
+              </div>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-navy-900">Range Rate Estimates (m/s)</h3>
+                <div class="flex items-center gap-3 text-[11px]">
+                  <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-slate-300 inline-block"></span>Euler</span>
+                  <span class="flex items-center gap-1"><span class="w-3 h-1 rounded bg-amber-500 inline-block"></span>HPF</span>
+                  <span class="flex items-center gap-1"><span class="w-3 h-1 rounded bg-blue-600 inline-block"></span>Observer</span>
+                  <span class="flex items-center gap-1"><span class="w-3 h-0.5 border-t-2 border-dashed border-emerald-600 inline-block"></span>True</span>
+                </div>
+              </div>
+              <div class="w-full h-64 relative">
+                <canvas id="canvasRawRate" class="w-full h-full block rounded-lg bg-white border border-slate-200"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 3: Bode Magnitude Comparison (Observer vs HPF) -->
+        <div id="viewBode" class="hidden p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-navy-900">
+                Frequency Response Magnitude: Range Measurement → Estimated Range Rate
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Notice how the 1st-order HPF flattens at <span class="font-mono">20·log₁₀(ω_c)</span> dB at high frequencies, while the 2nd-order Observer rolls off at <span class="font-mono">−20 dB/dec</span> above <span class="math-var">ω<sub>c</sub></span>.
+              </p>
+            </div>
+            <div class="flex items-center gap-4 text-[11px]">
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 rounded bg-blue-600 inline-block"></span>Observer <span class="font-mono">H_obs(2)</span></span>
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 rounded bg-amber-500 inline-block"></span>High-Pass Filter <span class="font-mono">H_hpf</span></span>
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-0.5 border-t-2 border-dashed border-slate-400 inline-block"></span>Ideal <span class="font-mono">s</span></span>
+            </div>
+          </div>
+          <div class="w-full h-80 relative">
+            <canvas id="canvasBode" class="w-full h-full block rounded-lg bg-white border border-slate-200"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cutoff Frequency Trade-Off Comparison Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-navy-900">Cutoff Frequency Trade-Off Log</h3>
+            <p class="text-xs text-slate-500">Click any recorded row to jump back to that <span class="math-var">ω<sub>c</sub></span> value, or export the log to CSV.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="autoSweepPresets()"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 transition">
+              Populate Presets (5–100)
+            </button>
+            <button type="button" onclick="downloadTrialLogCSV()"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Download CSV
+            </button>
+            <button type="button" onclick="clearTrialLog()"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-red-100 text-slate-600 hover:text-red-700 transition">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-navy-900 text-white">
+                <th class="px-3 py-2 font-semibold"><span class="math-var text-sm">ω<sub>c</sub></span> (rad/s)</th>
+                <th class="px-3 py-2 font-semibold">Euler Noise (m/s)</th>
+                <th class="px-3 py-2 font-semibold">HPF Noise (m/s)</th>
+                <th class="px-3 py-2 font-semibold">HPF <span class="math-var text-sm">t<sub>s</sub></span> (s)</th>
+                <th class="px-3 py-2 font-semibold">Observer Noise (m/s)</th>
+                <th class="px-3 py-2 font-semibold">Observer <span class="math-var text-sm">t<sub>s</sub></span> (s)</th>
+              </tr>
+            </thead>
+            <tbody id="trialTableBody" class="divide-y divide-slate-200 font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-navy-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border border-gold-500/60">
+    <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMsg">Dataset loaded!</span>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      wc: 25.0,
+      activeView: 'errors', // 'errors' | 'signals' | 'bode'
+      showEuler: true,
+      showHpf: true,
+      showObs: true,
+      lockRateY: true,
+      dataSourceLabel: 'Loading...',
+      isExternalCsv: false,
+      data: null, // { N, t, rate, meas, rate_true, rng_true, dt }
+      sim: null,  // { c1, xt0, yt0, L, zhpf, zobs1, zobs2, eulerNse, hpfNse, tsHpf, obsNse, tsObs }
+      trials: []  // Recorded comparison rows
+    };
+
+    // Exact yt0 produced by rng(2) in MATLAB: 100*(1 + 0.5*2*(0.435994902142 - 0.5))
+    const DEFAULT_YT0 = 93.5994902142;
+
+    // =========================================================================
+    // SYNTHETIC FALLBACK DATASET (Used only if lect13_hw_data.csv is unavailable)
+    // =========================================================================
+    function generateFallbackDataset() {
+      const N = 1323;
+      const dt = 0.01;
+      const t = new Float64Array(N);
+      const rng_true = new Float64Array(N);
+      const rate_true = new Float64Array(N);
+      const meas = new Float64Array(N);
+      const rate = new Float64Array(N);
+
+      // Deterministic PRNG (Mulberry32) for consistent demo experience
+      let seed = 30613;
+      const rand = () => {
+        seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+        let v = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
+        return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
+      };
+      const randn = () => {
+        const u1 = Math.max(1e-12, rand());
+        const u2 = rand();
+        return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+      };
+
+      const p0 = 5000.0;
+      const vTrue = -378.0;
+      const noiseStd = 0.75; // meters of range sensor noise -> ~106 m/s Euler rate noise
+
+      for (let k = 0; k < N; k++) {
+        t[k] = k * dt;
+        rng_true[k] = p0 + vTrue * t[k];
+        rate_true[k] = vTrue;
+        meas[k] = rng_true[k] + noiseStd * randn();
+      }
+      rate[0] = vTrue * (1.0 + 0.75 * 2.0 * (0.435994902142 - 0.5));
+      for (let k = 1; k < N; k++) {
+        rate[k] = (meas[k] - meas[k - 1]) / dt;
+      }
+
+      return { N, t, rate, meas, rate_true, rng_true, dt };
+    }
+
+    // =========================================================================
+    // CSV PARSING (Matches writematrix([t(:), rate(:), meas(:), rate_true(:), rng_true(:)]))
+    // =========================================================================
+    function parseLect13CSV(text) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const rows = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const parts = line.includes(',') ? line.split(',') : line.split(/[\s;]+/);
+        if (rows.length === 0 && parts.some(p => isNaN(Number(p.trim())))) {
+          continue; // skip optional header row
+        }
+        if (parts.length < 5) continue;
+        const nums = [
+          Number(parts[0].trim()),
+          Number(parts[1].trim()),
+          Number(parts[2].trim()),
+          Number(parts[3].trim()),
+          Number(parts[4].trim())
+        ];
+        if (nums.every(v => isFinite(v))) rows.push(nums);
+      }
+
+      if (rows.length < 20) {
+        return { error: 'CSV must contain at least 20 numeric rows with 5 columns: [t, rate, meas, rate_true, rng_true].' };
+      }
+
+      const N = rows.length;
+      const t = new Float64Array(N);
+      const rate = new Float64Array(N);
+      const meas = new Float64Array(N);
+      const rate_true = new Float64Array(N);
+      const rng_true = new Float64Array(N);
+
+      for (let k = 0; k < N; k++) {
+        t[k] = rows[k][0];
+        rate[k] = rows[k][1];
+        meas[k] = rows[k][2];
+        rate_true[k] = rows[k][3];
+        rng_true[k] = rows[k][4];
+      }
+
+      let sumDt = 0;
+      for (let k = 1; k < N; k++) sumDt += (t[k] - t[k - 1]);
+      const dt = sumDt / (N - 1);
+
+      return { data: { N, t, rate, meas, rate_true, rng_true, dt } };
+    }
+
+    // =========================================================================
+    // EXACT CONTINUOUS-TIME SIMULATION ENGINE (Mirrors lect13_demo_hw.m)
+    // =========================================================================
+    function computeLPFMetrics(t, yf) {
+      const N = t.length;
+      const tEnd = t[N - 1];
+      let startIdx = 0;
+      for (let k = 0; k < N; k++) {
+        if (t[k] >= tEnd - 1.0 - 1e-12) {
+          startIdx = k;
+          break;
+        }
+      }
+
+      const nSS = N - startIdx;
+      let sum = 0;
+      let yfMax = -Infinity;
+      let yfMin = Infinity;
+      for (let k = startIdx; k < N; k++) {
+        const v = yf[k];
+        sum += v;
+        if (v > yfMax) yfMax = v;
+        if (v < yfMin) yfMin = v;
+      }
+      const mu = sum / nSS;
+
+      let sumSq = 0;
+      for (let k = startIdx; k < N; k++) {
+        const d = yf[k] - mu;
+        sumSq += d * d;
+      }
+      const sigma = Math.sqrt(sumSq / Math.max(1, nSS - 1));
+
+      // Method 1: First entry into steady-state noise band
+      let ts_noise = NaN;
+      for (let k = 0; k < N; k++) {
+        if (yf[k] < yfMax && yf[k] > yfMin) {
+          ts_noise = t[k];
+          break;
+        }
+      }
+
+      // Method 2: Last exit outside +/- 2% steady-state band
+      const Df = yf[0] - mu;
+      const b1 = yf[0] - 0.98 * Df;
+      const b2 = yf[0] - 1.02 * Df;
+      const hi = Math.max(b1, b2);
+      const lo = Math.min(b1, b2);
+
+      let ts_mean = 0.0;
+      for (let k = 0; k < N; k++) {
+        if (yf[k] > hi || yf[k] < lo) {
+          ts_mean = t[k];
+        }
+      }
+
+      const ts_est = Math.min(isNaN(ts_noise) ? Infinity : ts_noise, ts_mean);
+      return { mu, sigma, ts_est, ts_mean, ts_noise };
+    }
+
+    function runSimulationForWc(wc) {
+      const d = state.data;
+      const { N, t, rate, meas } = d;
+
+      // 1. Observer geometry & gains (exact closed-form equivalent of acker(A', C', roots(pc))')
+      const yt0 = DEFAULT_YT0;
+      const m0 = Math.abs(meas[0]);
+      const xt0 = (m0 > yt0) ? Math.sqrt(m0 * m0 - yt0 * yt0) : m0;
+      const c1 = xt0 / Math.sqrt(xt0 * xt0 + yt0 * yt0);
+
+      // pc = [1, 1.41*wc, wc^2] => zeta = 0.705
+      const twoZeta = 1.41;
+      const zeta = 0.705;
+      const L1 = (twoZeta * wc) / c1;
+      const L2 = (wc * wc) / c1;
+
+      // 2. High-Pass Filter: Hhpf = ss(-wc, 1, -wc^2, wc)
+      //    zh0 = meas(1)/wc - rate(1)/wc^2
+      //    Exact First-Order Hold (FOH) discretization to match MATLAB lsim (zero bias on ramps)
+      const zhpf = new Float64Array(N);
+      let zh = meas[0] / wc - rate[0] / (wc * wc);
+      zhpf[0] = -wc * wc * zh + wc * meas[0];
+
+      for (let k = 0; k < N - 1; k++) {
+        const dt = t[k + 1] - t[k];
+        if (dt > 0) {
+          const a = wc * dt;
+          const ea = Math.exp(-a);
+          const phi1 = (a > 1e-7) ? (1.0 - ea) / a : (1.0 - 0.5 * a + (a * a) / 6.0);
+          const du = meas[k + 1] - meas[k];
+          zh = ea * zh + ((1.0 - ea) / wc) * meas[k] + ((1.0 - phi1) / wc) * du;
+        }
+        zhpf[k + 1] = -wc * wc * zh + wc * meas[k + 1];
+      }
+
+      // 3. Observer: Hobs = ss(A - L*C, L, eye(2), zeros(2,1)), z0 = [xt0; rate(1)]
+      //    Exact 2x2 FOH matrix exponential discretization to match MATLAB lsim
+      const zobs1 = new Float64Array(N);
+      const zobs2 = new Float64Array(N);
+      let x1 = xt0;
+      let x2 = rate[0];
+      zobs1[0] = x1;
+      zobs2[0] = x2;
+
+      const sigma = zeta * wc;
+      const wd = wc * Math.sqrt(1.0 - zeta * zeta);
+      const wc2 = wc * wc;
+
+      for (let k = 0; k < N - 1; k++) {
+        const dt = t[k + 1] - t[k];
+        if (dt > 0) {
+          const es = Math.exp(-sigma * dt);
+          const cw = Math.cos(wd * dt);
+          const sw = Math.sin(wd * dt) / wd;
+
+          // Phi = exp((A - L*C)*dt)
+          const p11 = es * (cw - sigma * sw);
+          const p12 = es * sw;
+          const p21 = es * (-wc2 * sw);
+          const p22 = es * (cw + sigma * sw);
+
+          // Gamma_0 (ZOH term) = (I - Phi) * [1/c1; 0]
+          const g01 = (1.0 - p11) / c1;
+          const g02 = -p21 / c1;
+
+          // Gamma_1 (FOH slope term) = [1/c1; 0] + (1/dt) * M^-1 * Gamma_0
+          const g11 = (1.0 / c1) - g02 / (wc2 * dt);
+          const g12 = (g01 - (twoZeta / wc) * g02) / dt;
+
+          const u0 = meas[k];
+          const du = meas[k + 1] - meas[k];
+          const nx1 = p11 * x1 + p12 * x2 + g01 * u0 + g11 * du;
+          const nx2 = p21 * x1 + p22 * x2 + g02 * u0 + g12 * du;
+          x1 = nx1;
+          x2 = nx2;
+        }
+        zobs1[k + 1] = x1;
+        zobs2[k + 1] = x2;
+      }
+
+      // 4. Compute steady-state noise and settling time metrics (compute_lpf_metrics)
+      const mEuler = computeLPFMetrics(t, rate);
+      const mHpf = computeLPFMetrics(t, zhpf);
+      const mObs = computeLPFMetrics(t, zobs2);
+
+      return {
+        wc, c1, xt0, yt0, L: [L1, L2],
+        zhpf, zobs1, zobs2,
+        eulerNse: mEuler.sigma,
+        hpfNse: mHpf.sigma,
+        tsHpf: mHpf.ts_est,
+        obsNse: mObs.sigma,
+        tsObs: mObs.ts_est
+      };
+    }
+
+    // =========================================================================
+    // UI UPDATES & INTERACTIONS
+    // =========================================================================
+    function updateAll() {
+      if (!state.data) return;
+      state.sim = runSimulationForWc(state.wc);
+
+      const s = state.sim;
+      const d = state.data;
+
+      // Update sidebar equations & badges
+      document.getElementById('cMatrixText').textContent = `[${s.c1.toFixed(4)}, 0]`;
+      document.getElementById('lMatrixText').textContent = `[${s.L[0].toFixed(2)}; ${s.L[1].toFixed(1)}]`;
+      document.getElementById('dtText').textContent = `${d.dt.toPrecision(3)} s / ${d.N}`;
+
+      // Update KPI cards
+      document.getElementById('kpiEulerNoise').textContent = `${s.eulerNse.toPrecision(3)} m/s`;
+      document.getElementById('badgeHpfWc').textContent = `ω_c = ${s.wc}`;
+      document.getElementById('kpiHpfNoise').textContent = `${s.hpfNse.toPrecision(3)} m/s`;
+      document.getElementById('kpiHpfTs').textContent = `${s.tsHpf.toPrecision(3)} s`;
+
+      document.getElementById('badgeObsWc').textContent = `ω_c = ${s.wc}`;
+      document.getElementById('kpiObsNoise').textContent = `${s.obsNse.toPrecision(3)} m/s`;
+      document.getElementById('kpiObsTs').textContent = `${s.tsObs.toPrecision(3)} s`;
+
+      // Update rate error legend (matches lect13_demo_hw.m legend labels)
+      document.getElementById('rateErrLegend').innerHTML = `
+        <span class="flex items-center gap-1.5 ${state.showEuler ? '' : 'opacity-40'}">
+          <span class="inline-block w-3.5 h-0.5 border-t-2 border-dotted border-slate-500"></span>
+          Euler: noise = <strong>${s.eulerNse.toPrecision(3)}</strong>
+        </span>
+        <span class="flex items-center gap-1.5 ${state.showHpf ? '' : 'opacity-40'}">
+          <span class="inline-block w-3.5 h-1 rounded bg-amber-500"></span>
+          HPF (<span class="math-var">ω<sub>c</sub></span>=${s.wc}): noise = <strong>${s.hpfNse.toPrecision(3)}</strong>, <span class="math-var">t<sub>s</sub></span> = <strong>${s.tsHpf.toPrecision(3)} s</strong>
+        </span>
+        <span class="flex items-center gap-1.5 ${state.showObs ? '' : 'opacity-40'}">
+          <span class="inline-block w-3.5 h-1 rounded bg-blue-600"></span>
+          Observer (<span class="math-var">ω<sub>c</sub></span>=${s.wc}): noise = <strong>${s.obsNse.toPrecision(3)}</strong>, <span class="math-var">t<sub>s</sub></span> = <strong>${s.tsObs.toPrecision(3)} s</strong>
+        </span>
+      `;
+
+      renderActivePlots();
+    }
+
+    function setWc(val) {
+      const clamped = Math.max(0.5, Math.min(500, Number(val)));
+      if (isNaN(clamped)) return;
+      state.wc = clamped;
+      document.getElementById('wcSlider').value = Math.min(150, Math.max(1, clamped));
+      document.getElementById('wcNumber').value = clamped;
+      updateAll();
+    }
+
+    function switchView(view) {
+      state.activeView = view;
+      const views = {
+        errors:  { div: 'viewErrors',  btn: 'tabBtnErrors' },
+        signals: { div: 'viewSignals', btn: 'tabBtnSignals' },
+        bode:    { div: 'viewBode',    btn: 'tabBtnBode' }
+      };
+      Object.entries(views).forEach(([k, cfg]) => {
+        const isAct = (k === view);
+        document.getElementById(cfg.div).classList.toggle('hidden', !isAct);
+        const btn = document.getElementById(cfg.btn);
+        btn.className = isAct
+          ? 'px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-navy-900 text-navy-900 bg-white transition'
+          : 'px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-navy-900 transition';
+      });
+      renderActivePlots();
+    }
+
+    function recordCurrentTrial() {
+      if (!state.sim) return;
+      const s = state.sim;
+      // Avoid duplicate wc entries; overwrite if same wc already recorded
+      const idx = state.trials.findIndex(r => Math.abs(r.wc - s.wc) < 1e-6);
+      const row = {
+        wc: s.wc,
+        eulerNse: s.eulerNse,
+        hpfNse: s.hpfNse,
+        tsHpf: s.tsHpf,
+        obsNse: s.obsNse,
+        tsObs: s.tsObs
+      };
+      if (idx >= 0) state.trials[idx] = row;
+      else state.trials.push(row);
+      state.trials.sort((a, b) => a.wc - b.wc);
+      renderTrialTable();
+    }
+
+    function autoSweepPresets() {
+      if (!state.data) return;
+      const presets = [5, 10, 25, 50, 100];
+      presets.forEach(w => {
+        const s = runSimulationForWc(w);
+        const idx = state.trials.findIndex(r => Math.abs(r.wc - w) < 1e-6);
+        const row = {
+          wc: w,
+          eulerNse: s.eulerNse,
+          hpfNse: s.hpfNse,
+          tsHpf: s.tsHpf,
+          obsNse: s.obsNse,
+          tsObs: s.tsObs
+        };
+        if (idx >= 0) state.trials[idx] = row;
+        else state.trials.push(row);
+      });
+      state.trials.sort((a, b) => a.wc - b.wc);
+      renderTrialTable();
+      showToast('Populated presets (ω_c = 5, 10, 25, 50, 100 rad/s)');
+    }
+
+    function clearTrialLog() {
+      state.trials = [];
+      renderTrialTable();
+    }
+
+    function downloadTrialLogCSV() {
+      if (state.trials.length === 0) {
+        showToast('Record at least one ω_c trial before downloading CSV.');
+        return;
+      }
+      const header = [
+        'Cutoff_Freq_rad_s',
+        'Euler_Noise_m_s',
+        'HPF_Noise_m_s',
+        'HPF_Settling_Time_s',
+        'Observer_Noise_m_s',
+        'Observer_Settling_Time_s'
+      ].join(',');
+
+      const rows = state.trials.map(r => [
+        r.wc,
+        Number(r.eulerNse.toPrecision(5)),
+        Number(r.hpfNse.toPrecision(5)),
+        Number(r.tsHpf.toPrecision(5)),
+        Number(r.obsNse.toPrecision(5)),
+        Number(r.tsObs.toPrecision(5))
+      ].join(','));
+
+      const csvContent = [header, ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'lect13_tradeoff_log.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded lect13_tradeoff_log.csv!');
+    }
+
+    function renderTrialTable() {
+      const tbody = document.getElementById('trialTableBody');
+      if (!tbody) return;
+      if (state.trials.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="px-3 py-4 text-center text-slate-400 font-sans">
+              No trials recorded yet. Click <strong>Record Current ω<sub>c</sub> to Table</strong> or <strong>Populate Presets</strong>.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.trials.map(r => {
+        const isCurrent = Math.abs(r.wc - state.wc) < 1e-6;
+        const rowCls = isCurrent
+          ? 'bg-gold-100/70 font-semibold text-navy-900 cursor-pointer'
+          : 'hover:bg-slate-50 text-slate-700 cursor-pointer';
+        return `
+          <tr onclick="setWc(${r.wc})" class="${rowCls}">
+            <td class="px-3 py-2 text-navy-900 font-bold">${r.wc}</td>
+            <td class="px-3 py-2">${r.eulerNse.toPrecision(3)}</td>
+            <td class="px-3 py-2 text-amber-800">${r.hpfNse.toPrecision(3)}</td>
+            <td class="px-3 py-2">${r.tsHpf.toPrecision(3)}</td>
+            <td class="px-3 py-2 text-blue-800">${r.obsNse.toPrecision(3)}</td>
+            <td class="px-3 py-2">${r.tsObs.toPrecision(3)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // CANVAS PLOTTING ENGINE
+    // =========================================================================
+    function setupHiDPICanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      return { ctx, W: rect.width, H: rect.height };
+    }
+
+    function drawTimeSeriesPlot(canvasId, t, seriesList, options = {}) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const setup = setupHiDPICanvas(canvas);
+      if (!setup) return;
+      const { ctx, W, H } = setup;
+
+      const N = t.length;
+      const pad = { l: 56, r: 18, t: 14, b: 36 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const minX = options.minX !== undefined ? options.minX : t[0];
+      const maxX = options.maxX !== undefined ? options.maxX : t[N - 1];
+
+      let minY = options.minY !== undefined ? options.minY : Infinity;
+      let maxY = options.maxY !== undefined ? options.maxY : -Infinity;
+
+      if (options.minY === undefined || options.maxY === undefined) {
+        const stride = Math.max(1, Math.floor(N / 500));
+        seriesList.forEach(s => {
+          if (!s.visible) return;
+          for (let i = 0; i < N; i += stride) {
+            if (t[i] < minX || t[i] > maxX) continue;
+            const v = s.data[i];
+            if (isFinite(v)) {
+              if (options.minY === undefined && v < minY) minY = v;
+              if (options.maxY === undefined && v > maxY) maxY = v;
+            }
+          }
+        });
+        if (!isFinite(minY) || !isFinite(maxY)) { minY = -10; maxY = 10; }
+        const span = Math.max(1e-3, maxY - minY);
+        if (options.minY === undefined) minY -= 0.08 * span;
+        if (options.maxY === undefined) maxY += 0.08 * span;
+      }
+
+      const sx = xVal => pad.l + ((xVal - minX) / Math.max(1e-9, maxX - minX)) * pw;
+      const sy = yVal => pad.t + ph - ((yVal - minY) / Math.max(1e-9, maxY - minY)) * ph;
+
+      // Background & grid
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+
+      const xTicks = 5;
+      const yTicks = 4;
+      for (let i = 0; i <= xTicks; i++) {
+        const gx = pad.l + (i / xTicks) * pw;
+        ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText((minX + (i / xTicks) * (maxX - minX)).toFixed(1), gx, pad.t + ph + 14);
+      }
+      for (let i = 0; i <= yTicks; i++) {
+        const gy = pad.t + (i / yTicks) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        const yVal = maxY - (i / yTicks) * (maxY - minY);
+        ctx.fillText(Math.abs(yVal) >= 100 ? yVal.toFixed(0) : yVal.toFixed(1), pad.l - 6, gy + 3);
+      }
+
+      // Zero reference line if inside y-range
+      if (minY < 0 && maxY > 0) {
+        const y0 = sy(0);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + pw, y0); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Clip to plot region before drawing data series
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.l, pad.t, pw, ph);
+      ctx.clip();
+
+      const step = Math.max(1, Math.floor(N / 1200));
+      seriesList.forEach(s => {
+        if (!s.visible) return;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width || 1.6;
+        ctx.setLineDash(s.dash || []);
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < N; i += step) {
+          if (t[i] < minX || t[i] > maxX) continue;
+          const v = s.data[i];
+          if (!isFinite(v)) continue;
+          const px = sx(t[i]);
+          const py = sy(v);
+          if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        }
+        if (t[N - 1] <= maxX && isFinite(s.data[N - 1])) {
+          ctx.lineTo(sx(t[N - 1]), sy(s.data[N - 1]));
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+      ctx.restore();
+
+      // Axis labels
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(options.xLabel || 'Time (s)', pad.l + pw / 2, H - 6);
+
+      ctx.save();
+      ctx.translate(14, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(options.yLabel || '', 0, 0);
+      ctx.restore();
+    }
+
+    function drawBodePlot() {
+      const canvas = document.getElementById('canvasBode');
+      if (!canvas || !state.sim) return;
+      const setup = setupHiDPICanvas(canvas);
+      if (!setup) return;
+      const { ctx, W, H } = setup;
+
+      const wc = state.wc;
+      const c1 = state.sim.c1;
+      const pad = { l: 56, r: 20, t: 18, b: 38 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const logMin = -1; // 0.1 rad/s
+      const logMax = 3;  // 1000 rad/s
+      const minDb = -20;
+      const maxDb = 60;
+
+      const sx = logW => pad.l + ((logW - logMin) / (logMax - logMin)) * pw;
+      const sy = db => pad.t + ph - ((db - minDb) / (maxDb - minDb)) * ph;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // Decade vertical gridlines
+      for (let dec = logMin; dec <= logMax; dec++) {
+        const gx = sx(dec);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`10^${dec}`, gx, pad.t + ph + 14);
+
+        if (dec < logMax) {
+          ctx.strokeStyle = '#f1f5f9';
+          for (let m = 2; m <= 9; m++) {
+            const subX = sx(dec + Math.log10(m));
+            ctx.beginPath(); ctx.moveTo(subX, pad.t); ctx.lineTo(subX, pad.t + ph); ctx.stroke();
+          }
+        }
+      }
+
+      // Horizontal dB gridlines
+      for (let db = minDb; db <= maxDb; db += 20) {
+        const gy = sy(db);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${db} dB`, pad.l - 6, gy + 3);
+      }
+
+      // Vertical marker at current wc
+      const logWc = Math.log10(wc);
+      if (logWc >= logMin && logWc <= logMax) {
+        const wx = sx(logWc);
+        ctx.strokeStyle = '#d4a017';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(wx, pad.t); ctx.lineTo(wx, pad.t + ph); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#b8860b';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`ω_c = ${wc}`, Math.min(wx + 4, pad.l + pw - 58), pad.t + 12);
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.l, pad.t, pw, ph);
+      ctx.clip();
+
+      const M = 260;
+      const plotCurve = (magFn, color, width, dash = []) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        for (let i = 0; i <= M; i++) {
+          const lw = logMin + (i / M) * (logMax - logMin);
+          const w = Math.pow(10, lw);
+          const db = 20 * Math.log10(Math.max(1e-9, magFn(w)));
+          const px = sx(lw);
+          const py = sy(db);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+
+      // Ideal differentiator: |j*w| = w
+      plotCurve(w => w, '#94a3b8', 1.4, [5, 4]);
+
+      // HPF: |wc * j*w / (j*w + wc)| = (wc * w) / sqrt(w^2 + wc^2)
+      plotCurve(w => (wc * w) / Math.hypot(w, wc), '#f59e0b', 2.4);
+
+      // Observer Hobs(2): |(L2 * j*w) / ( (wc^2 - w^2) + j*(1.41*wc*w) )|, L2 = wc^2 / c1
+      const wc2 = wc * wc;
+      plotCurve(w => ((wc2 / c1) * w) / Math.hypot(wc2 - w * w, 1.41 * wc * w), '#2563eb', 2.4);
+
+      ctx.restore();
+
+      // Axis labels
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Frequency ω (rad/s)', pad.l + pw / 2, H - 6);
+      ctx.save();
+      ctx.translate(14, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Magnitude (dB)', 0, 0);
+      ctx.restore();
+    }
+
+    function renderActivePlots() {
+      if (!state.data || !state.sim) return;
+      const d = state.data;
+      const s = state.sim;
+      const N = d.N;
+
+      if (state.activeView === 'errors') {
+        const rangeMeasNoise = new Float64Array(N);
+        const rangeEstErr = new Float64Array(N);
+        const rateErrEuler = new Float64Array(N);
+        const rateErrHpf = new Float64Array(N);
+        const rateErrObs = new Float64Array(N);
+
+        for (let k = 0; k < N; k++) {
+          rangeMeasNoise[k] = d.rng_true[k] - d.meas[k];
+          rangeEstErr[k] = d.rng_true[k] - s.zobs1[k];
+          rateErrEuler[k] = d.rate_true[k] - d.rate[k];
+          rateErrHpf[k] = d.rate_true[k] - s.zhpf[k];
+          rateErrObs[k] = d.rate_true[k] - s.zobs2[k];
+        }
+
+        drawTimeSeriesPlot('canvasRangeErr', d.t, [
+          { data: rangeMeasNoise, color: '#94a3b8', width: 1.2, visible: true },
+          { data: rangeEstErr,    color: '#2563eb', width: 2.0, visible: true }
+        ], { yLabel: 'Range error (m)' });
+
+        drawTimeSeriesPlot('canvasRateErr', d.t, [
+          { data: rateErrEuler, color: '#94a3b8', width: 1.1, dash: [2, 3], visible: state.showEuler },
+          { data: rateErrHpf,   color: '#f59e0b', width: 2.0, visible: state.showHpf },
+          { data: rateErrObs,   color: '#2563eb', width: 2.2, visible: state.showObs }
+        ], {
+          yLabel: 'Range rate error (m/s)',
+          minY: state.lockRateY ? -100 : undefined,
+          maxY: state.lockRateY ? 100 : undefined
+        });
+      } else if (state.activeView === 'signals') {
+        drawTimeSeriesPlot('canvasRawRange', d.t, [
+          { data: d.meas,     color: '#94a3b8', width: 1.5, visible: true },
+          { data: d.rng_true, color: '#059669', width: 2.0, visible: true }
+        ], { yLabel: 'Range (m)', maxX: Math.min(5, d.t[N - 1]) });
+
+        drawTimeSeriesPlot('canvasRawRate', d.t, [
+          { data: d.rate,      color: '#cbd5e1', width: 1.0, visible: state.showEuler },
+          { data: s.zhpf,      color: '#f59e0b', width: 2.0, visible: state.showHpf },
+          { data: s.zobs2,     color: '#2563eb', width: 2.2, visible: state.showObs },
+          { data: d.rate_true, color: '#059669', width: 1.6, dash: [6, 4], visible: true }
+        ], { yLabel: 'Range rate (m/s)' });
+      } else if (state.activeView === 'bode') {
+        drawBodePlot();
+      }
+    }
+
+    // =========================================================================
+    // DATA LOADING, TOAST & EVENT BINDING
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    function applyDataset(data, label, isExternal) {
+      state.data = data;
+      state.dataSourceLabel = label;
+      state.isExternalCsv = isExternal;
+      state.trials = [];
+
+      const dot = document.getElementById('dataDot');
+      const txt = document.getElementById('dataStatusText');
+      dot.className = isExternal
+        ? 'w-2 h-2 rounded-full bg-emerald-400 shrink-0'
+        : 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+      txt.textContent = `${label} (N=${data.N})`;
+
+      updateAll();
+      recordCurrentTrial();
+    }
+
+    function handleCsvText(fileName, text) {
+      const parsed = parseLect13CSV(text);
+      if (parsed.error) {
+        showToast(parsed.error);
+        return;
+      }
+      applyDataset(parsed.data, fileName, true);
+      showToast(`Loaded ${fileName} (${parsed.data.N} samples)`);
+    }
+
+    async function initDataset() {
+      try {
+        const resp = await fetch('lect13_hw_data.csv', { cache: 'no-cache' });
+        if (resp.ok) {
+          const text = await resp.text();
+          const parsed = parseLect13CSV(text);
+          if (!parsed.error) {
+            applyDataset(parsed.data, 'lect13_hw_data.csv', true);
+            return;
+          }
+        }
+      } catch (e) {
+        // Fallback if opened locally via file:// or CSV not colocated
+      }
+      applyDataset(generateFallbackDataset(), 'Built-in Demo Data (Load CSV)', false);
+    }
+
+    // Bind controls
+    document.getElementById('wcSlider').addEventListener('input', (e) => setWc(e.target.value));
+    document.getElementById('wcNumber').addEventListener('change', (e) => setWc(e.target.value));
+    document.getElementById('recordTrialBtn').addEventListener('click', () => {
+      recordCurrentTrial();
+      showToast(`Recorded ω_c = ${state.wc} rad/s to log`);
+    });
+
+    document.getElementById('chkEuler').addEventListener('change', (e) => { state.showEuler = e.target.checked; updateAll(); });
+    document.getElementById('chkHpf').addEventListener('change', (e) => { state.showHpf = e.target.checked; updateAll(); });
+    document.getElementById('chkObs').addEventListener('change', (e) => { state.showObs = e.target.checked; updateAll(); });
+    document.getElementById('chkLockY').addEventListener('change', (e) => { state.lockRateY = e.target.checked; renderActivePlots(); });
+
+    // File upload & dropzone
+    const csvInput = document.getElementById('csvFileInput');
+    const dz = document.getElementById('csvDropzone');
+    const readUploadedFile = (file) => {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => handleCsvText(file.name, e.target.result);
+      reader.readAsText(file);
+    };
+
+    document.getElementById('uploadCsvBtn').addEventListener('click', () => csvInput.click());
+    dz.addEventListener('click', () => csvInput.click());
+    csvInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) readUploadedFile(e.target.files[0]);
+      csvInput.value = '';
+    });
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dropzone-active'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dropzone-active'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dropzone-active');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) readUploadedFile(e.dataTransfer.files[0]);
+    });
+
+    window.addEventListener('resize', () => renderActivePlots());
+
+    // Boot application
+    switchView('errors');
+    initDataset();
+  </script>
+</body>
+</html>

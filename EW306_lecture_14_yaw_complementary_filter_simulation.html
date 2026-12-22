@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yaw Complementary Filter Simulation & Evaluation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        input[type="range"] {
+            accent-color: #4f46e5;
+        }
+        input[type="range"]:disabled {
+            accent-color: #94a3b8;
+            cursor: not-allowed;
+        }
+        .dropzone-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center shadow-inner shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Yaw Complementary Filter Investigation</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-400 font-mono">Differential Drive • Encoder Heading + Gyro Yaw Rate • RK4 Fixed-Gain</p>
+                </div>
+            </div>
+
+            <!-- Two-Stage Navigation Tabs -->
+            <nav class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+                <button id="navStep1" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition cursor-pointer">
+                    Step 1: Exploratory Tuning
+                </button>
+                <button id="navStep2" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-300 hover:text-white transition cursor-pointer">
+                    Step 2: Multi-Trial Gain Evaluation
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Status Banner (replaces alert/confirm) -->
+    <div id="statusBanner" class="hidden max-w-[1520px] w-full mx-auto px-4 sm:px-6 pt-3">
+        <div id="statusBannerInner" class="rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border shadow-sm">
+            <span id="statusBannerText"></span>
+            <button id="statusBannerClose" type="button" class="text-current opacity-70 hover:opacity-100 font-bold px-1.5 cursor-pointer">&times;</button>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-5 flex-1">
+
+        <!-- =================================================================== -->
+        <!-- STEP 1: EXPLORATORY TUNING                                          -->
+        <!-- =================================================================== -->
+        <section id="step1View" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- Left Column: Controls (4 cols) -->
+            <div class="lg:col-span-4 space-y-4">
+
+                <!-- Card 1: Experimental CSV Data Upload -->
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 mb-3">
+                        <div>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Experimental CSV Data</h2>
+                            <p id="datasetBadge" class="text-[11px] text-emerald-600 font-mono mt-0.5">Sample 30.0 s dataset loaded</p>
+                        </div>
+                        <button id="btnLoadSample" type="button" class="px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition cursor-pointer">
+                            Load Sample Data
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        <!-- Encoder Heading Upload -->
+                        <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/60">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <label class="text-xs font-semibold text-slate-700">Encoder Heading (.csv)</label>
+                                <div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-[11px]">
+                                    <button type="button" id="encUnitRad" class="px-2 py-0.5 rounded font-semibold bg-indigo-600 text-white cursor-pointer">rad</button>
+                                    <button type="button" id="encUnitDeg" class="px-2 py-0.5 rounded font-medium text-slate-600 hover:text-slate-900 cursor-pointer">deg</button>
+                                </div>
+                            </div>
+                            <div id="encDropzone" class="border-2 border-dashed border-slate-300 rounded-lg p-2.5 text-center hover:border-indigo-400 transition cursor-pointer bg-white">
+                                <input id="encFileInput" type="file" accept=".csv,text/csv" class="hidden">
+                                <p id="encFileName" class="text-xs text-slate-500 truncate">Drop CSV or <span class="text-indigo-600 font-semibold">browse</span> (time, heading)</p>
+                            </div>
+                        </div>
+
+                        <!-- Gyro Yaw Rate Upload -->
+                        <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/60">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <label class="text-xs font-semibold text-slate-700">Gyro Yaw Rate (.csv)</label>
+                                <div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-[11px]">
+                                    <button type="button" id="gyroUnitRad" class="px-2 py-0.5 rounded font-semibold bg-indigo-600 text-white cursor-pointer">rad/s</button>
+                                    <button type="button" id="gyroUnitDeg" class="px-2 py-0.5 rounded font-medium text-slate-600 hover:text-slate-900 cursor-pointer">deg/s</button>
+                                </div>
+                            </div>
+                            <div id="gyroDropzone" class="border-2 border-dashed border-slate-300 rounded-lg p-2.5 text-center hover:border-indigo-400 transition cursor-pointer bg-white">
+                                <input id="gyroFileInput" type="file" accept=".csv,text/csv" class="hidden">
+                                <p id="gyroFileName" class="text-xs text-slate-500 truncate">Drop CSV or <span class="text-indigo-600 font-semibold">browse</span> (time, yaw_rate)</p>
+                            </div>
+                        </div>
+
+                        <!-- 1-Col Fallback dt -->
+                        <div class="flex items-center justify-between gap-3 pt-1">
+                            <label for="fallbackDtInput" class="text-xs font-medium text-slate-600">1-Col Fallback dt (s)</label>
+                            <input id="fallbackDtInput" type="number" min="0.001" max="1" step="0.001" value="0.02" class="w-24 px-2.5 py-1 text-xs font-mono text-right border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <!-- Collapsible Sample MATLAB Code -->
+                        <details class="rounded-lg border border-slate-200 bg-slate-50 overflow-hidden">
+                            <summary class="px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer hover:bg-slate-100 select-none flex items-center justify-between">
+                                <span>Sample MATLAB Code: Export to .CSV</span>
+                                <span class="text-[10px] font-mono text-slate-400">click to expand</span>
+                            </summary>
+                            <div class="p-3 border-t border-slate-200 bg-slate-900 text-slate-100">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">MATLAB</span>
+                                    <button id="btnCopyMatlab" type="button" class="px-2 py-1 text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-white rounded transition cursor-pointer">
+                                        Copy Code
+                                    </button>
+                                </div>
+<pre id="matlabCodeSnippet" class="text-[11px] font-mono leading-relaxed overflow-x-auto text-emerald-300"><code>% Export Encoder Heading (time &amp; hdg_enc) to CSV
+T_enc = table(time(:), hdg_enc(:), ...
+    'VariableNames', {'time_s', 'heading_rad'});
+writetable(T_enc, 'encoder_heading.csv');
+
+% Export Gyro Yaw Rate (time &amp; yaw_rate_sens) to CSV
+T_gyro = table(time(:), yaw_rate_sens(:), ...
+    'VariableNames', {'time_s', 'yaw_rate_rad_s'});
+writetable(T_gyro, 'gyro_yaw_rate.csv');</code></pre>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- Card 2: Filter Gain & Synthetic Wheel Slip Controls -->
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
+                    <div class="border-b border-slate-100 pb-2.5">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Filter &amp; Slip Parameters</h2>
+                        <p class="text-[11px] text-slate-400 font-mono mt-0.5">dθ̂/dt = ω_gyro + L_h · (θ_enc − θ̂)</p>
+                    </div>
+
+                    <!-- Filter Gain L_h -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="lhNumInput" class="text-xs font-semibold text-slate-700">Filter Gain L<sub>h</sub> (rad/s)</label>
+                            <div class="flex items-center gap-2">
+                                <input id="lhNumInput" type="number" min="0" max="1" step="0.001" value="0.150" class="w-24 px-2.5 py-1 text-xs font-mono font-semibold text-right text-indigo-700 border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        <input id="lhSlider" type="range" min="0" max="1" step="0.001" value="0.150" class="w-full cursor-pointer">
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                            <span>0.000</span>
+                            <span>Crossover f<sub>c</sub> = <strong id="cutoffFreqDisplay" class="text-slate-700">0.0239</strong> Hz</span>
+                            <span>1.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Fixed Gyro Bias Offset -->
+                    <div class="flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                        <span class="text-xs font-semibold text-amber-900">Gyro Bias Offset</span>
+                        <span class="px-2 py-0.5 text-xs font-mono font-semibold bg-amber-100 text-amber-800 border border-amber-300 rounded-md">
+                            1.00 deg/s (Fixed)
+                        </span>
+                    </div>
+
+                    <!-- Synthetic Wheel Slip Controls -->
+                    <div class="space-y-3 pt-1 border-t border-slate-100">
+                        <div>
+                            <label for="slipModeSelect" class="block text-xs font-semibold text-slate-700 mb-1">Wheel Slip Condition</label>
+                            <select id="slipModeSelect" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="none" selected>No wheel slip</option>
+                                <option value="positive">Positive slip</option>
+                                <option value="negative">Negative slip</option>
+                            </select>
+                        </div>
+
+                        <!-- Slip Parameters Container (grayed out when No wheel slip is selected) -->
+                        <div id="slipParamsBox" class="space-y-3 p-3 rounded-lg border border-slate-200 bg-slate-100/80 opacity-60 transition">
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label for="slipPctNum" class="text-xs font-medium text-slate-700">Slip Percentage (%)</label>
+                                    <input id="slipPctNum" type="number" min="0" max="100" step="1" value="40" disabled class="w-20 px-2 py-1 text-xs font-mono text-right bg-white border border-slate-300 rounded-md disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                                </div>
+                                <input id="slipPctSlider" type="range" min="0" max="100" step="1" value="40" disabled class="w-full">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="slipStartInput" class="block text-[11px] font-medium text-slate-700 mb-1">Start Time (s)</label>
+                                    <input id="slipStartInput" type="number" min="0" step="0.5" value="10.0" disabled class="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-md disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                                </div>
+                                <div>
+                                    <label for="slipDurationInput" class="block text-[11px] font-medium text-slate-700 mb-1">Duration (s)</label>
+                                    <input id="slipDurationInput" type="number" min="0.1" step="0.5" value="3.0" disabled class="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-md disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Transition to Step 2 Prompt Box -->
+                <div class="bg-indigo-50/90 rounded-xl border border-indigo-200 p-4 shadow-sm">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-900 mb-1">Ready for Step 2?</h2>
+                    <p class="text-xs text-indigo-800/90 mb-3">Enter your chosen filter gain L<sub>h</sub> (0 to 1) from your Step 1 investigation to test it across the 7-trial evaluation suite.</p>
+                    <div class="flex items-center gap-2">
+                        <input id="chosenLhPromptInput" type="number" min="0" max="1" step="0.001" placeholder="e.g. 0.150" class="w-28 px-3 py-2 text-xs font-mono font-semibold bg-white border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button id="btnProceedStep2" type="button" class="flex-1 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition cursor-pointer">
+                            Evaluate Chosen L<sub>h</sub> &rarr;
+                        </button>
+                    </div>
+                    <p id="chosenLhError" class="hidden text-[11px] font-medium text-rose-600 mt-1.5"></p>
+                </div>
+            </div>
+
+            <!-- Right Column: Metrics & Interactive Plots (8 cols) -->
+            <div class="lg:col-span-8 space-y-4">
+
+                <!-- Strictly TWO KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">RMS Difference</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Complementary Filter vs. True Reconstructed</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="kpiStep1Rms" class="text-2xl sm:text-3xl font-bold font-mono text-indigo-700">0.00</span>
+                            <span class="text-sm font-mono font-semibold text-slate-500">&deg;</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Peak Estimate Deviation</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Max |Filter &minus; True Reconstructed|</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="kpiStep1Peak" class="text-2xl sm:text-3xl font-bold font-mono text-rose-600">0.00</span>
+                            <span class="text-sm font-mono font-semibold text-slate-500">&deg;</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Plot Card -->
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
+                        <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+                            <button id="step1TabA" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-indigo-700 shadow-sm cursor-pointer">
+                                Heading Comparison
+                            </button>
+                            <button id="step1TabB" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">
+                                Estimation Error
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-rose-300/60 border border-rose-500 inline-block"></span>
+                                Slip Window
+                            </span>
+                            <button id="btnDownloadStep1Png" type="button" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                Download Heading Plot (.png)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="step1Chart" class="w-full h-[470px]"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- STEP 2: MULTI-TRIAL GAIN EVALUATION                                 -->
+        <!-- =================================================================== -->
+        <section id="step2View" class="hidden space-y-5">
+
+            <!-- Top Control Strip -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <h2 class="text-sm font-bold text-slate-800">Step 2: Standardized 7-Trial Gain Evaluation</h2>
+                    <p id="step2DatasetSummary" class="text-xs text-slate-500 font-mono">Dataset: Sample 30.0 s • Gyro Bias: 1.00 deg/s (Fixed) • Metric: Balanced 50/50</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+                        <label for="step2LhInput" class="text-xs font-semibold text-slate-700">Chosen L<sub>h</sub>:</label>
+                        <input id="step2LhInput" type="number" min="0" max="1" step="0.001" value="0.150" class="w-24 px-2 py-1 text-xs font-mono font-bold text-indigo-700 bg-white border border-indigo-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <span class="px-2.5 py-1.5 text-xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg">
+                        Bias: 1.00 deg/s
+                    </span>
+
+                    <button id="btnRunSuite" type="button" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition cursor-pointer">
+                        Run 7-Trial Evaluation
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2 KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-indigo-600 text-white rounded-xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-100">Combined Score (Balanced 50/50)</p>
+                        <span class="text-[10px] font-mono bg-indigo-500/70 px-2 py-0.5 rounded">Primary Metric</span>
+                    </div>
+                    <p class="text-3xl font-bold font-mono mt-2"><span id="step2CombinedScore">--</span><span class="text-lg font-normal">&deg;</span></p>
+                    <p class="text-[11px] text-indigo-100/90 font-mono mt-1">0.50 &times; No-Slip RMS + 0.50 &times; Mean Slip RMS</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">No-Slip Trial RMS</p>
+                    <p class="text-3xl font-bold font-mono text-emerald-600 mt-2"><span id="step2NoSlipRms">--</span><span class="text-lg font-normal text-slate-400">&deg;</span></p>
+                    <p class="text-[11px] text-slate-400 mt-1">Measures gyroscope bias drift rejection</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Mean Slip Trials RMS (6 Trials)</p>
+                    <p class="text-3xl font-bold font-mono text-rose-600 mt-2"><span id="step2MeanSlipRms">--</span><span class="text-lg font-normal text-slate-400">&deg;</span></p>
+                    <p class="text-[11px] text-slate-400 mt-1">Average across 3 Positive + 3 Negative slip trials</p>
+                </div>
+            </div>
+
+            <!-- Bar Chart + Evaluation History -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Bar Chart (8 cols) -->
+                <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">RMS Heading Error Across 7 Standardized Trials</h3>
+                        <span class="text-[11px] text-slate-400">Lower is better</span>
+                    </div>
+                    <div id="step2BarChart" class="w-full h-[310px]"></div>
+                </div>
+
+                <!-- Evaluation History Log (4 cols) -->
+                <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 mb-3">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Evaluation History</h3>
+                            <p class="text-[11px] text-slate-400">Compare candidate L<sub>h</sub> gains</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button id="btnDownloadHistoryCsv" type="button" disabled class="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                Download History (.csv)
+                            </button>
+                            <button id="btnClearHistory" type="button" class="text-xs font-medium text-rose-600 hover:text-rose-700 hover:underline cursor-pointer">
+                                Clear Log
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[295px] overflow-y-auto flex-1">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0">
+                                <tr>
+                                    <th class="py-2 px-2">L<sub>h</sub></th>
+                                    <th class="py-2 px-2 text-right">No-Slip</th>
+                                    <th class="py-2 px-2 text-right">Slip Avg</th>
+                                    <th class="py-2 px-2 text-right">Combined</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100 font-mono">
+                                <tr>
+                                    <td colspan="4" class="py-6 text-center text-slate-400 font-sans">Run the evaluation suite to log results.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trial-by-Trial Results Table -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Trial-by-Trial Breakdown</h3>
+                    <span class="text-[11px] text-slate-400">Click "Inspect Plot" on any row to view its heading response</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                            <tr>
+                                <th class="py-2.5 px-3">#</th>
+                                <th class="py-2.5 px-3">Condition</th>
+                                <th class="py-2.5 px-3">Slip Window</th>
+                                <th class="py-2.5 px-3 text-right">Slip %</th>
+                                <th class="py-2.5 px-3 text-right">RMS Error (deg)</th>
+                                <th class="py-2.5 px-3 text-right">Peak Dev (deg)</th>
+                                <th class="py-2.5 px-3 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trialsTableBody" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="7" class="py-6 text-center text-slate-400">Click "Run 7-Trial Evaluation" to generate trial results.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Trial Inspection Plot Panel -->
+            <div id="inspectPanel" class="hidden bg-white rounded-xl border border-indigo-200 p-4 shadow-sm">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                    <div>
+                        <h3 id="inspectTitle" class="text-xs font-bold uppercase tracking-wider text-indigo-700">Inspecting Trial</h3>
+                        <p id="inspectSubtitle" class="text-[11px] text-slate-500 font-mono"></p>
+                    </div>
+                    <button id="btnCloseInspect" type="button" class="px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                        Close Plot
+                    </button>
+                </div>
+                <div id="inspectChart" class="w-full h-[380px]"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Application Script -->
+    <script>
+        (function () {
+            'use strict';
+
+            // =====================================================================
+            // CONSTANTS & APPLICATION STATE
+            // =====================================================================
+            const DEG2RAD = Math.PI / 180.0;
+            const RAD2DEG = 180.0 / Math.PI;
+            const FIXED_GYRO_BIAS_DEG = 1.00; // Locked at 1.00 deg/s
+            const SLIP_BASE_RATE_RAD_S = 0.55; // Base yaw-rate disturbance at 100% slip (~31.5 deg/s)
+
+            const state = {
+                activeStep: 1,
+                step1Tab: 'A', // 'A' = Heading Comparison, 'B' = Estimation Error
+                encUnit: 'rad',
+                gyroUnit: 'rad',
+                rawEnc: null,   // { t: [], v: [], name: '' }
+                rawGyro: null,  // { t: [], v: [], name: '' }
+                aligned: null,  // { t: [], encRad: [], gyroRad: [], t0, tEnd, dtMean, label }
+                step1Result: null,
+                step2Trials: [],
+                evalHistory: []
+            };
+
+            // =====================================================================
+            // DOM REFERENCES
+            // =====================================================================
+            const el = {
+                navStep1: document.getElementById('navStep1'),
+                navStep2: document.getElementById('navStep2'),
+                step1View: document.getElementById('step1View'),
+                step2View: document.getElementById('step2View'),
+
+                statusBanner: document.getElementById('statusBanner'),
+                statusBannerInner: document.getElementById('statusBannerInner'),
+                statusBannerText: document.getElementById('statusBannerText'),
+                statusBannerClose: document.getElementById('statusBannerClose'),
+
+                datasetBadge: document.getElementById('datasetBadge'),
+                btnLoadSample: document.getElementById('btnLoadSample'),
+                encUnitRad: document.getElementById('encUnitRad'),
+                encUnitDeg: document.getElementById('encUnitDeg'),
+                gyroUnitRad: document.getElementById('gyroUnitRad'),
+                gyroUnitDeg: document.getElementById('gyroUnitDeg'),
+                encDropzone: document.getElementById('encDropzone'),
+                encFileInput: document.getElementById('encFileInput'),
+                encFileName: document.getElementById('encFileName'),
+                gyroDropzone: document.getElementById('gyroDropzone'),
+                gyroFileInput: document.getElementById('gyroFileInput'),
+                gyroFileName: document.getElementById('gyroFileName'),
+                fallbackDtInput: document.getElementById('fallbackDtInput'),
+                btnCopyMatlab: document.getElementById('btnCopyMatlab'),
+                matlabCodeSnippet: document.getElementById('matlabCodeSnippet'),
+
+                lhNumInput: document.getElementById('lhNumInput'),
+                lhSlider: document.getElementById('lhSlider'),
+                cutoffFreqDisplay: document.getElementById('cutoffFreqDisplay'),
+                slipModeSelect: document.getElementById('slipModeSelect'),
+                slipParamsBox: document.getElementById('slipParamsBox'),
+                slipPctNum: document.getElementById('slipPctNum'),
+                slipPctSlider: document.getElementById('slipPctSlider'),
+                slipStartInput: document.getElementById('slipStartInput'),
+                slipDurationInput: document.getElementById('slipDurationInput'),
+
+                chosenLhPromptInput: document.getElementById('chosenLhPromptInput'),
+                btnProceedStep2: document.getElementById('btnProceedStep2'),
+                chosenLhError: document.getElementById('chosenLhError'),
+
+                kpiStep1Rms: document.getElementById('kpiStep1Rms'),
+                kpiStep1Peak: document.getElementById('kpiStep1Peak'),
+                step1TabA: document.getElementById('step1TabA'),
+                step1TabB: document.getElementById('step1TabB'),
+                btnDownloadStep1Png: document.getElementById('btnDownloadStep1Png'),
+                step1Chart: document.getElementById('step1Chart'),
+
+                step2DatasetSummary: document.getElementById('step2DatasetSummary'),
+                step2LhInput: document.getElementById('step2LhInput'),
+                btnRunSuite: document.getElementById('btnRunSuite'),
+                step2CombinedScore: document.getElementById('step2CombinedScore'),
+                step2NoSlipRms: document.getElementById('step2NoSlipRms'),
+                step2MeanSlipRms: document.getElementById('step2MeanSlipRms'),
+                step2BarChart: document.getElementById('step2BarChart'),
+                historyTableBody: document.getElementById('historyTableBody'),
+                btnDownloadHistoryCsv: document.getElementById('btnDownloadHistoryCsv'),
+                btnClearHistory: document.getElementById('btnClearHistory'),
+                trialsTableBody: document.getElementById('trialsTableBody'),
+                inspectPanel: document.getElementById('inspectPanel'),
+                inspectTitle: document.getElementById('inspectTitle'),
+                inspectSubtitle: document.getElementById('inspectSubtitle'),
+                btnCloseInspect: document.getElementById('btnCloseInspect'),
+                inspectChart: document.getElementById('inspectChart')
+            };
+
+            // =====================================================================
+            // UTILITY HELPERS
+            // =====================================================================
+            function formatLh(val) {
+                const v = Math.max(0, Math.min(1, Number(val) || 0));
+                if (v === 0) return '0.000';
+                return v.toPrecision(3);
+            }
+
+            function showBanner(msg, type = 'info') {
+                el.statusBannerText.textContent = msg;
+                el.statusBannerInner.className = 'rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border shadow-sm ';
+                if (type === 'error') {
+                    el.statusBannerInner.className += 'bg-rose-50 text-rose-800 border-rose-200';
+                } else if (type === 'success') {
+                    el.statusBannerInner.className += 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                } else {
+                    el.statusBannerInner.className += 'bg-indigo-50 text-indigo-800 border-indigo-200';
+                }
+                el.statusBanner.classList.remove('hidden');
+            }
+
+            function hideBanner() {
+                el.statusBanner.classList.add('hidden');
+            }
+
+            function downloadCSV(filename, content) {
+                const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            // Deterministic pseudo-random generator for reproducible sample data
+            function mulberry32(seed) {
+                return function () {
+                    let t = seed += 0x6D2B79F5;
+                    t = Math.imul(t ^ (t >>> 15), t | 1);
+                    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+                };
+            }
+
+            function gaussianNoise(rng) {
+                let u = 0, v = 0;
+                while (u === 0) u = rng();
+                while (v === 0) v = rng();
+                return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+            }
+
+            // =====================================================================
+            // CSV PARSING & TIME-GRID ALIGNMENT
+            // =====================================================================
+            function parseCSVText(text, fallbackDt) {
+                const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+                if (lines.length < 2) {
+                    throw new Error('CSV file must contain at least 2 data rows.');
+                }
+
+                const tArr = [];
+                const vArr = [];
+                let startIdx = 0;
+
+                // Auto-detect header row
+                const firstParts = lines[0].split(/[,\t;]+/).map(s => s.trim());
+                if (firstParts.some(p => isNaN(parseFloat(p)))) {
+                    startIdx = 1;
+                }
+
+                let rowCount = 0;
+                for (let i = startIdx; i < lines.length; i++) {
+                    const parts = lines[i].split(/[,\t;]+/).map(s => s.trim()).filter(Boolean);
+                    if (parts.length === 0) continue;
+                    if (parts.length === 1) {
+                        const val = parseFloat(parts[0]);
+                        if (!isNaN(val)) {
+                            tArr.push(rowCount * fallbackDt);
+                            vArr.push(val);
+                            rowCount++;
+                        }
+                    } else {
+                        const tVal = parseFloat(parts[0]);
+                        const yVal = parseFloat(parts[1]);
+                        if (!isNaN(tVal) && !isNaN(yVal)) {
+                            tArr.push(tVal);
+                            vArr.push(yVal);
+                            rowCount++;
+                        }
+                    }
+                }
+
+                if (tArr.length < 5) {
+                    throw new Error('Could not parse enough valid numeric rows from CSV.');
+                }
+                return { t: tArr, v: vArr };
+            }
+
+            function linearInterpolate(tSrc, ySrc, tQuery) {
+                const n = tSrc.length;
+                if (tQuery <= tSrc[0]) return ySrc[0];
+                if (tQuery >= tSrc[n - 1]) return ySrc[n - 1];
+
+                // Binary search
+                let lo = 0, hi = n - 1;
+                while (hi - lo > 1) {
+                    const mid = (lo + hi) >> 1;
+                    if (tSrc[mid] <= tQuery) lo = mid;
+                    else hi = mid;
+                }
+                const dt = tSrc[hi] - tSrc[lo];
+                if (dt <= 0) return ySrc[lo];
+                const frac = (tQuery - tSrc[lo]) / dt;
+                return ySrc[lo] + frac * (ySrc[hi] - ySrc[lo]);
+            }
+
+            function alignDatasets() {
+                if (!state.rawEnc || !state.rawGyro) return;
+
+                const encScale = state.encUnit === 'deg' ? DEG2RAD : 1.0;
+                const gyroScale = state.gyroUnit === 'deg' ? DEG2RAD : 1.0;
+
+                const tEnc = state.rawEnc.t;
+                const tGyro = state.rawGyro.t;
+
+                const tStart = Math.max(tEnc[0], tGyro[0]);
+                const tEnd = Math.min(tEnc[tEnc.length - 1], tGyro[tGyro.length - 1]);
+                if (tEnd <= tStart) {
+                    showBanner('Encoder and Gyro CSV files do not have overlapping time ranges.', 'error');
+                    return;
+                }
+
+                // Use encoder timestamps inside the overlapping window as the master grid
+                const tAligned = [];
+                const encRad = [];
+                const gyroRad = [];
+
+                for (let i = 0; i < tEnc.length; i++) {
+                    const ti = tEnc[i];
+                    if (ti >= tStart - 1e-9 && ti <= tEnd + 1e-9) {
+                        tAligned.push(ti);
+                        encRad.push(state.rawEnc.v[i] * encScale);
+                        gyroRad.push(linearInterpolate(tGyro, state.rawGyro.v, ti) * gyroScale);
+                    }
+                }
+
+                if (tAligned.length < 5) {
+                    showBanner('Too few overlapping samples between Encoder and Gyro files.', 'error');
+                    return;
+                }
+
+                const duration = tAligned[tAligned.length - 1] - tAligned[0];
+                const dtMean = duration / (tAligned.length - 1);
+
+                state.aligned = {
+                    t: tAligned,
+                    encRad,
+                    gyroRad,
+                    t0: tAligned[0],
+                    tEnd: tAligned[tAligned.length - 1],
+                    duration,
+                    dtMean,
+                    label: `${state.rawEnc.name} + ${state.rawGyro.name}`
+                };
+
+                // Update UI summaries & slip start bounds
+                el.datasetBadge.textContent = `${duration.toFixed(1)} s (${tAligned.length} pts, dt≈${dtMean.toFixed(3)} s)`;
+                el.step2DatasetSummary.textContent = `Dataset: ${duration.toFixed(1)} s (${tAligned.length} samples) • Gyro Bias: ${FIXED_GYRO_BIAS_DEG.toFixed(2)} deg/s (Fixed) • Metric: Balanced 50/50`;
+
+                el.slipStartInput.min = state.aligned.t0.toFixed(1);
+                el.slipStartInput.max = state.aligned.tEnd.toFixed(1);
+                if (parseFloat(el.slipStartInput.value) < state.aligned.t0 || parseFloat(el.slipStartInput.value) > state.aligned.tEnd) {
+                    el.slipStartInput.value = (state.aligned.t0 + duration * 0.35).toFixed(1);
+                }
+
+                runStep1();
+            }
+
+            // =====================================================================
+            // SAMPLE DATA GENERATOR (30 s Differential Drive Maneuver)
+            // =====================================================================
+            function loadSampleData(notify = false) {
+                const dt = 0.02; // 50 Hz
+                const duration = 30.0;
+                const n = Math.floor(duration / dt) + 1;
+                const rng = mulberry32(4219);
+
+                const t = [];
+                const enc = [];
+                const gyro = [];
+
+                let trueTheta = 0.0;
+                for (let i = 0; i < n; i++) {
+                    const ti = i * dt;
+                    // Smooth differential-drive S-curve & turn profile
+                    const omegaTrue =
+                        0.35 * Math.sin(2 * Math.PI * ti / 15.0) +
+                        0.20 * Math.sin(2 * Math.PI * ti / 7.5) * Math.exp(-Math.pow((ti - 15) / 10, 2));
+
+                    if (i > 0) {
+                        trueTheta += omegaTrue * dt;
+                    }
+
+                    const encNoise = 0.003 * gaussianNoise(rng);
+                    const gyroNoise = 0.008 * gaussianNoise(rng);
+
+                    t.push(ti);
+                    enc.push(trueTheta + encNoise);
+                    gyro.push(omegaTrue + gyroNoise);
+                }
+
+                state.encUnit = 'rad';
+                state.gyroUnit = 'rad';
+                updateUnitButtons();
+
+                state.rawEnc = { t: t.slice(), v: enc, name: 'sample_encoder.csv' };
+                state.rawGyro = { t: t.slice(), v: gyro, name: 'sample_gyro.csv' };
+                el.encFileName.innerHTML = '<span class="text-emerald-700 font-semibold">sample_encoder.csv</span> (loaded)';
+                el.gyroFileName.innerHTML = '<span class="text-emerald-700 font-semibold">sample_gyro.csv</span> (loaded)';
+
+                alignDatasets();
+                if (notify) {
+                    showBanner('Loaded 30-second sample differential-drive dataset (50 Hz).', 'success');
+                }
+            }
+
+            // =====================================================================
+            // CORE SIMULATION ENGINE (RK4 COMPLEMENTARY FILTER + PIECEWISE TRUE)
+            // =====================================================================
+            function runSimulationTrial({ Lh, bgDeg, slipMode, slipPct, slipStart, slipDuration }) {
+                const { t, encRad, gyroRad } = state.aligned;
+                const n = t.length;
+                const bgRad = bgDeg * DEG2RAD;
+                const slipActive = (slipMode === 'positive' || slipMode === 'negative') && slipPct > 0 && slipDuration > 0;
+                const slipEnd = slipActive ? slipStart + slipDuration : slipStart;
+                const slipSign = slipMode === 'positive' ? 1.0 : (slipMode === 'negative' ? -1.0 : 0.0);
+                const slipRate = slipSign * (slipPct / 100.0) * SLIP_BASE_RATE_RAD_S;
+
+                // 1. Build measured signals (with fixed gyro bias and optional synthetic encoder slip)
+                const encMeas = new Array(n);
+                const gyroMeas = new Array(n);
+                let slipAccum = 0.0;
+
+                for (let i = 0; i < n; i++) {
+                    const dt = i > 0 ? (t[i] - t[i - 1]) : 0;
+                    if (slipActive && t[i] >= slipStart && t[i] <= slipEnd) {
+                        slipAccum += slipRate * dt;
+                    }
+                    encMeas[i] = encRad[i] + slipAccum;
+                    gyroMeas[i] = gyroRad[i] + bgRad;
+                }
+
+                // 2. Integrate Gyroscope (trapezoidal)
+                const gyroInt = new Array(n);
+                gyroInt[0] = encMeas[0];
+                for (let i = 1; i < n; i++) {
+                    const dt = t[i] - t[i - 1];
+                    gyroInt[i] = gyroInt[i - 1] + 0.5 * (gyroMeas[i - 1] + gyroMeas[i]) * dt;
+                }
+
+                // 3. Piecewise True Reconstructed Heading (matches MATLAB comp_fltr_yaw.m)
+                const trueRad = encMeas.slice();
+                if (slipActive) {
+                    let iStart = -1;
+                    let iEnd = -1;
+                    for (let i = 0; i < n; i++) {
+                        if (t[i] >= slipStart && iStart === -1) iStart = i;
+                        if (t[i] <= slipEnd) iEnd = i;
+                    }
+                    if (iStart !== -1 && iEnd >= iStart) {
+                        for (let i = iStart; i <= iEnd; i++) {
+                            trueRad[i] = encMeas[iStart] + (gyroInt[i] - gyroInt[iStart]);
+                        }
+                        for (let i = iEnd + 1; i < n; i++) {
+                            trueRad[i] = trueRad[iEnd] + (encMeas[i] - encMeas[iEnd]);
+                        }
+                    }
+                }
+
+                // 4. Fixed-Gain RK4 Complementary Filter: d(theta_hat)/dt = omega_gyro + Lh * (theta_enc - theta_hat)
+                const estRad = new Array(n);
+                estRad[0] = encMeas[0];
+                for (let i = 1; i < n; i++) {
+                    const dt = t[i] - t[i - 1];
+                    const y0 = estRad[i - 1];
+                    const w0 = gyroMeas[i - 1];
+                    const w1 = gyroMeas[i];
+                    const wMid = 0.5 * (w0 + w1);
+                    const e0 = encMeas[i - 1];
+                    const e1 = encMeas[i];
+                    const eMid = 0.5 * (e0 + e1);
+
+                    const k1 = w0 + Lh * (e0 - y0);
+                    const k2 = wMid + Lh * (eMid - (y0 + 0.5 * dt * k1));
+                    const k3 = wMid + Lh * (eMid - (y0 + 0.5 * dt * k2));
+                    const k4 = w1 + Lh * (e1 - (y0 + dt * k3));
+
+                    estRad[i] = y0 + (dt / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4);
+                }
+
+                // 5. Convert to degrees & compute error metrics vs True Reconstructed Heading
+                const trueDeg = new Array(n);
+                const estDeg = new Array(n);
+                const encDeg = new Array(n);
+                const gyroDeg = new Array(n);
+                const errEstDeg = new Array(n);
+                const errEncDeg = new Array(n);
+                const errGyroDeg = new Array(n);
+
+                let sumSq = 0.0;
+                let peakDev = 0.0;
+
+                for (let i = 0; i < n; i++) {
+                    trueDeg[i] = trueRad[i] * RAD2DEG;
+                    estDeg[i] = estRad[i] * RAD2DEG;
+                    encDeg[i] = encMeas[i] * RAD2DEG;
+                    gyroDeg[i] = gyroInt[i] * RAD2DEG;
+
+                    const eEst = estDeg[i] - trueDeg[i];
+                    errEstDeg[i] = eEst;
+                    errEncDeg[i] = encDeg[i] - trueDeg[i];
+                    errGyroDeg[i] = gyroDeg[i] - trueDeg[i];
+
+                    sumSq += eEst * eEst;
+                    const absErr = Math.abs(eEst);
+                    if (absErr > peakDev) peakDev = absErr;
+                }
+
+                const rmsDeg = Math.sqrt(sumSq / n);
+
+                return {
+                    tArr: t,
+                    trueDeg,
+                    estDeg,
+                    encDeg,
+                    gyroDeg,
+                    errEstDeg,
+                    errEncDeg,
+                    errGyroDeg,
+                    rmsDeg,
+                    peakDev,
+                    slipActive,
+                    slipMode,
+                    slipPct,
+                    slipStart,
+                    slipEnd
+                };
+            }
+
+            // =====================================================================
+            // STEP 1 CONTROLLER & PLOTLY RENDERING
+            // =====================================================================
+            function syncLhUI(rawVal) {
+                const clamped = Math.max(0, Math.min(1, parseFloat(rawVal) || 0));
+                const str = formatLh(clamped);
+                el.lhSlider.value = clamped;
+                el.lhNumInput.value = str;
+                el.cutoffFreqDisplay.textContent = (clamped / (2 * Math.PI)).toFixed(4);
+            }
+
+            function updateSlipControlsState() {
+                const isNone = el.slipModeSelect.value === 'none';
+                el.slipPctNum.disabled = isNone;
+                el.slipPctSlider.disabled = isNone;
+                el.slipStartInput.disabled = isNone;
+                el.slipDurationInput.disabled = isNone;
+
+                if (isNone) {
+                    el.slipParamsBox.classList.add('opacity-60', 'bg-slate-100/80');
+                    el.slipParamsBox.classList.remove('bg-slate-50/60');
+                } else {
+                    el.slipParamsBox.classList.remove('opacity-60', 'bg-slate-100/80');
+                    el.slipParamsBox.classList.add('bg-slate-50/60');
+                }
+            }
+
+            function buildSlipShape(res) {
+                if (!res.slipActive || res.slipEnd <= res.slipStart) return [];
+                return [{
+                    type: 'rect',
+                    xref: 'x',
+                    yref: 'paper',
+                    x0: res.slipStart,
+                    x1: res.slipEnd,
+                    y0: 0,
+                    y1: 1,
+                    fillcolor: 'rgba(244, 63, 94, 0.14)',
+                    line: { color: 'rgba(225, 29, 72, 0.5)', width: 1, dash: 'dot' },
+                    layer: 'below'
+                }];
+            }
+
+            function buildStep1HeadingPlotConfig(res) {
+                const shapes = buildSlipShape(res);
+                const slipLabel = res.slipActive
+                    ? `${res.slipMode === 'positive' ? 'Positive' : 'Negative'} Slip (${res.slipPct}%, ${res.slipStart.toFixed(1)}–${res.slipEnd.toFixed(1)} s)`
+                    : 'No Wheel Slip';
+
+                const traces = [
+                    { x: res.tArr, y: res.trueDeg, name: 'True Reconstructed', type: 'scatter', mode: 'lines', line: { color: '#0f172a', width: 2.6 } },
+                    { x: res.tArr, y: res.estDeg,  name: 'Complementary Filter', type: 'scatter', mode: 'lines', line: { color: '#4f46e5', width: 2.3 } },
+                    { x: res.tArr, y: res.encDeg,  name: 'Encoder Heading', type: 'scatter', mode: 'lines', line: { color: '#f97316', width: 1.8, dash: 'dash' } },
+                    { x: res.tArr, y: res.gyroDeg, name: 'Integrated Gyro', type: 'scatter', mode: 'lines', line: { color: '#64748b', width: 1.6, dash: 'dot' } }
+                ];
+
+                const layout = {
+                    title: {
+                        text: `Heading Comparison (L_h = ${res.LhStr} rad/s)`,
+                        font: { family: 'Inter, sans-serif', size: 15, color: '#0f172a' },
+                        x: 0.01
+                    },
+                    font: { family: 'Inter, sans-serif', size: 12, color: '#334155' },
+                    paper_bgcolor: '#ffffff',
+                    plot_bgcolor: '#ffffff',
+                    margin: { l: 62, r: 22, t: 54, b: 50 },
+                    hovermode: 'x unified',
+                    legend: { orientation: 'h', y: 1.09, x: 1, xanchor: 'right' },
+                    xaxis: { title: { text: 'Time (s)', font: { size: 12 } }, gridcolor: '#f1f5f9', zerolinecolor: '#cbd5e1' },
+                    yaxis: { title: { text: 'Heading (deg)', font: { size: 12 } }, gridcolor: '#f1f5f9', zerolinecolor: '#cbd5e1' },
+                    shapes,
+                    annotations: [{
+                        xref: 'paper',
+                        yref: 'paper',
+                        x: 0.015,
+                        y: 0.97,
+                        xanchor: 'left',
+                        yanchor: 'top',
+                        showarrow: false,
+                        align: 'left',
+                        text: `<b>L<sub>h</sub> = ${res.LhStr} rad/s</b> &nbsp;|&nbsp; ${slipLabel}<br>RMS Diff: <b>${res.rmsDeg.toFixed(2)}&deg;</b> &nbsp;|&nbsp; Peak Dev: <b>${res.peakDev.toFixed(2)}&deg;</b>`,
+                        font: { family: 'JetBrains Mono, monospace', size: 11, color: '#1e293b' },
+                        bgcolor: 'rgba(255, 255, 255, 0.92)',
+                        bordercolor: '#cbd5e1',
+                        borderwidth: 1,
+                        borderpad: 6
+                    }]
+                };
+
+                return { traces, layout };
+            }
+
+            function renderStep1Chart() {
+                const res = state.step1Result;
+                if (!res) return;
+
+                if (state.step1Tab === 'A') {
+                    const { traces, layout } = buildStep1HeadingPlotConfig(res);
+                    Plotly.react(el.step1Chart, traces, layout, { responsive: true, displaylogo: false });
+                } else {
+                    const shapes = buildSlipShape(res);
+                    shapes.push({
+                        type: 'line', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: 0, y1: 0,
+                        line: { color: '#94a3b8', width: 1.2, dash: 'solid' }
+                    });
+                    const traces = [
+                        { x: res.tArr, y: res.errEstDeg,  name: 'Filter − True',  type: 'scatter', mode: 'lines', line: { color: '#4f46e5', width: 2.4 } },
+                        { x: res.tArr, y: res.errEncDeg,  name: 'Encoder − True', type: 'scatter', mode: 'lines', line: { color: '#f97316', width: 1.8, dash: 'dash' } },
+                        { x: res.tArr, y: res.errGyroDeg, name: 'Gyro − True',    type: 'scatter', mode: 'lines', line: { color: '#64748b', width: 1.6, dash: 'dot' } }
+                    ];
+                    const layout = {
+                        title: { text: `Estimation Error Relative to True Reconstructed Heading (L_h = ${res.LhStr} rad/s)`, font: { family: 'Inter, sans-serif', size: 14, color: '#0f172a' }, x: 0.01 },
+                        font: { family: 'Inter, sans-serif', size: 12, color: '#334155' },
+                        paper_bgcolor: '#ffffff',
+                        plot_bgcolor: '#ffffff',
+                        margin: { l: 62, r: 22, t: 48, b: 50 },
+                        hovermode: 'x unified',
+                        legend: { orientation: 'h', y: 1.09, x: 1, xanchor: 'right' },
+                        xaxis: { title: { text: 'Time (s)', font: { size: 12 } }, gridcolor: '#f1f5f9', zerolinecolor: '#cbd5e1' },
+                        yaxis: { title: { text: 'Heading Error (deg)', font: { size: 12 } }, gridcolor: '#f1f5f9', zerolinecolor: '#cbd5e1' },
+                        shapes
+                    };
+                    Plotly.react(el.step1Chart, traces, layout, { responsive: true, displaylogo: false });
+                }
+            }
+
+            function runStep1() {
+                if (!state.aligned) return;
+                const Lh = Math.max(0, Math.min(1, parseFloat(el.lhSlider.value) || 0));
+                const LhStr = formatLh(Lh);
+                const slipMode = el.slipModeSelect.value;
+                const slipPct = Math.max(0, Math.min(100, parseFloat(el.slipPctNum.value) || 0));
+                const slipStart = Math.max(state.aligned.t0, Math.min(state.aligned.tEnd, parseFloat(el.slipStartInput.value) || 0));
+                const slipDuration = Math.max(0.1, parseFloat(el.slipDurationInput.value) || 0.1);
+
+                const res = runSimulationTrial({
+                    Lh,
+                    bgDeg: FIXED_GYRO_BIAS_DEG,
+                    slipMode,
+                    slipPct,
+                    slipStart,
+                    slipDuration
+                });
+                res.Lh = Lh;
+                res.LhStr = LhStr;
+                state.step1Result = res;
+
+                el.kpiStep1Rms.textContent = res.rmsDeg.toFixed(2);
+                el.kpiStep1Peak.textContent = res.peakDev.toFixed(2);
+
+                renderStep1Chart();
+            }
+
+            // =====================================================================
+            // STEP 2: STANDARDIZED 7-TRIAL EVALUATION SUITE
+            // =====================================================================
+            function buildStandardTrials() {
+                const t0 = state.aligned.t0;
+                const dur = state.aligned.duration;
+                return [
+                    { id: 1, name: 'No Wheel Slip',     slipMode: 'none',     slipPct: 0,  slipStart: t0,                   slipDuration: 0 },
+                    { id: 2, name: 'Pos Slip (Early)',  slipMode: 'positive', slipPct: 35, slipStart: t0 + dur * 0.20,      slipDuration: Math.max(1.0, dur * 0.08) },
+                    { id: 3, name: 'Pos Slip (Mid)',    slipMode: 'positive', slipPct: 50, slipStart: t0 + dur * 0.45,      slipDuration: Math.max(1.2, dur * 0.10) },
+                    { id: 4, name: 'Pos Slip (Late)',   slipMode: 'positive', slipPct: 65, slipStart: t0 + dur * 0.72,      slipDuration: Math.max(1.0, dur * 0.08) },
+                    { id: 5, name: 'Neg Slip (Early)',  slipMode: 'negative', slipPct: 35, slipStart: t0 + dur * 0.25,      slipDuration: Math.max(1.0, dur * 0.08) },
+                    { id: 6, name: 'Neg Slip (Mid)',    slipMode: 'negative', slipPct: 50, slipStart: t0 + dur * 0.52,      slipDuration: Math.max(1.2, dur * 0.10) },
+                    { id: 7, name: 'Neg Slip (Late)',   slipMode: 'negative', slipPct: 65, slipStart: t0 + dur * 0.76,      slipDuration: Math.max(1.0, dur * 0.08) }
+                ];
+            }
+
+            function runStep2Suite(logToHistory = true) {
+                if (!state.aligned) return;
+                const rawLh = parseFloat(el.step2LhInput.value);
+                if (isNaN(rawLh) || rawLh < 0 || rawLh > 1) {
+                    showBanner('Please enter a valid filter gain L_h between 0 and 1.', 'error');
+                    return;
+                }
+                const Lh = Math.max(0, Math.min(1, rawLh));
+                const LhStr = formatLh(Lh);
+                el.step2LhInput.value = LhStr;
+
+                const defs = buildStandardTrials();
+                const trials = defs.map(def => {
+                    const res = runSimulationTrial({
+                        Lh,
+                        bgDeg: FIXED_GYRO_BIAS_DEG,
+                        slipMode: def.slipMode,
+                        slipPct: def.slipPct,
+                        slipStart: def.slipStart,
+                        slipDuration: def.slipDuration
+                    });
+                    return { ...def, ...res, Lh, LhStr };
+                });
+
+                state.step2Trials = trials;
+
+                const noSlipRms = trials[0].rmsDeg;
+                const slipTrials = trials.slice(1);
+                const meanSlipRms = slipTrials.reduce((acc, t) => acc + t.rmsDeg, 0) / slipTrials.length;
+                const combined = 0.50 * noSlipRms + 0.50 * meanSlipRms;
+
+                el.step2CombinedScore.textContent = combined.toFixed(2);
+                el.step2NoSlipRms.textContent = noSlipRms.toFixed(2);
+                el.step2MeanSlipRms.textContent = meanSlipRms.toFixed(2);
+
+                if (logToHistory) {
+                    const cutoffFreqHz = Lh / (2.0 * Math.PI);
+                    const peakTrialRms = Math.max(...trials.map(t => t.rmsDeg));
+                    const runNumber = state.evalHistory.length + 1;
+                    const timestamp = new Date().toISOString();
+                    state.evalHistory.unshift({
+                        run: runNumber,
+                        LhStr,
+                        cutoffFreqHz,
+                        noSlipRms,
+                        meanSlipRms,
+                        combined,
+                        peakTrialRms,
+                        timestamp
+                    });
+                    renderHistoryTable();
+                }
+
+                renderStep2BarChart();
+                renderTrialsTable();
+                el.inspectPanel.classList.add('hidden');
+            }
+
+            function renderStep2BarChart() {
+                const trials = state.step2Trials;
+                if (!trials.length) return;
+
+                const colors = trials.map(t => {
+                    if (t.slipMode === 'none') return '#10b981';
+                    if (t.slipMode === 'positive') return '#f97316';
+                    return '#e11d48';
+                });
+
+                const trace = {
+                    x: trials.map(t => `T${t.id}: ${t.name}`),
+                    y: trials.map(t => t.rmsDeg),
+                    type: 'bar',
+                    marker: { color: colors, line: { width: 0 } },
+                    text: trials.map(t => `${t.rmsDeg.toFixed(2)}°`),
+                    textposition: 'outside',
+                    hovertemplate: '<b>%{x}</b><br>RMS Error: %{y:.2f}°<extra></extra>'
+                };
+
+                const layout = {
+                    font: { family: 'Inter, sans-serif', size: 11, color: '#334155' },
+                    paper_bgcolor: '#ffffff',
+                    plot_bgcolor: '#ffffff',
+                    margin: { l: 52, r: 16, t: 24, b: 68 },
+                    xaxis: { tickangle: -18, gridcolor: '#f1f5f9' },
+                    yaxis: { title: { text: 'RMS Heading Error (deg)', font: { size: 11 } }, gridcolor: '#f1f5f9', rangemode: 'tozero' }
+                };
+
+                Plotly.react(el.step2BarChart, [trace], layout, { responsive: true, displaylogo: false });
+            }
+
+            function renderTrialsTable() {
+                const trials = state.step2Trials;
+                el.trialsTableBody.innerHTML = trials.map((t, idx) => {
+                    const badgeCls = t.slipMode === 'none'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : (t.slipMode === 'positive' ? 'bg-orange-100 text-orange-700' : 'bg-rose-100 text-rose-700');
+                    const windowStr = t.slipActive ? `${t.slipStart.toFixed(1)}–${t.slipEnd.toFixed(1)} s` : '—';
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2.5 px-3 font-mono font-semibold text-slate-500">T${t.id}</td>
+                            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${badgeCls}">${t.name}</span></td>
+                            <td class="py-2.5 px-3 font-mono text-slate-600">${windowStr}</td>
+                            <td class="py-2.5 px-3 font-mono text-right text-slate-600">${t.slipPct}%</td>
+                            <td class="py-2.5 px-3 font-mono text-right font-bold text-slate-900">${t.rmsDeg.toFixed(2)}&deg;</td>
+                            <td class="py-2.5 px-3 font-mono text-right text-slate-700">${t.peakDev.toFixed(2)}&deg;</td>
+                            <td class="py-2.5 px-3 text-center">
+                                <button type="button" data-inspect-idx="${idx}" class="btn-inspect-trial px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md transition cursor-pointer">
+                                    Inspect Plot
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                el.trialsTableBody.querySelectorAll('.btn-inspect-trial').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = parseInt(btn.getAttribute('data-inspect-idx'), 10);
+                        inspectTrial(idx);
+                    });
+                });
+            }
+
+            function inspectTrial(idx) {
+                const t = state.step2Trials[idx];
+                if (!t) return;
+                el.inspectPanel.classList.remove('hidden');
+                el.inspectTitle.textContent = `Trial T${t.id}: ${t.name} (L_h = ${t.LhStr} rad/s)`;
+                el.inspectSubtitle.textContent = `RMS Error: ${t.rmsDeg.toFixed(2)}° • Peak Deviation: ${t.peakDev.toFixed(2)}°`;
+
+                const { traces, layout } = buildStep1HeadingPlotConfig(t);
+                layout.margin = { l: 60, r: 20, t: 46, b: 46 };
+                Plotly.react(el.inspectChart, traces, layout, { responsive: true, displaylogo: false });
+                el.inspectPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            function renderHistoryTable() {
+                const hasRows = state.evalHistory.length > 0;
+                el.btnDownloadHistoryCsv.disabled = !hasRows;
+
+                if (!hasRows) {
+                    el.historyTableBody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-sans">Run the evaluation suite to log results.</td></tr>';
+                    return;
+                }
+
+                const bestCombined = Math.min(...state.evalHistory.map(r => r.combined));
+                el.historyTableBody.innerHTML = state.evalHistory.map(row => {
+                    const isBest = Math.abs(row.combined - bestCombined) < 1e-9;
+                    const rowCls = isBest ? 'bg-emerald-50/80 hover:bg-emerald-50' : 'hover:bg-slate-50';
+                    const badge = isBest ? ' <span class="ml-1 px-1 py-0.5 text-[9px] font-sans font-bold uppercase bg-emerald-100 text-emerald-700 rounded">Best</span>' : '';
+                    return `
+                        <tr class="${rowCls}">
+                            <td class="py-2 px-2 font-semibold text-indigo-700">${row.LhStr}${badge}</td>
+                            <td class="py-2 px-2 text-right">${row.noSlipRms.toFixed(2)}&deg;</td>
+                            <td class="py-2 px-2 text-right">${row.meanSlipRms.toFixed(2)}&deg;</td>
+                            <td class="py-2 px-2 text-right font-bold text-slate-900">${row.combined.toFixed(2)}&deg;</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // =====================================================================
+            // NAVIGATION & UI EVENT LISTENERS
+            // =====================================================================
+            function switchStep(step) {
+                state.activeStep = step;
+                if (step === 1) {
+                    el.step1View.classList.remove('hidden');
+                    el.step2View.classList.add('hidden');
+                    el.navStep1.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition cursor-pointer';
+                    el.navStep2.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-300 hover:text-white transition cursor-pointer';
+                    setTimeout(() => Plotly.Plots.resize(el.step1Chart), 50);
+                } else {
+                    el.step1View.classList.add('hidden');
+                    el.step2View.classList.remove('hidden');
+                    el.navStep2.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition cursor-pointer';
+                    el.navStep1.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-300 hover:text-white transition cursor-pointer';
+                    setTimeout(() => {
+                        if (state.step2Trials.length > 0) Plotly.Plots.resize(el.step2BarChart);
+                    }, 50);
+                }
+            }
+
+            function updateUnitButtons() {
+                const activeCls = 'px-2 py-0.5 rounded font-semibold bg-indigo-600 text-white cursor-pointer';
+                const idleCls = 'px-2 py-0.5 rounded font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+                el.encUnitRad.className = state.encUnit === 'rad' ? activeCls : idleCls;
+                el.encUnitDeg.className = state.encUnit === 'deg' ? activeCls : idleCls;
+                el.gyroUnitRad.className = state.gyroUnit === 'rad' ? activeCls : idleCls;
+                el.gyroUnitDeg.className = state.gyroUnit === 'deg' ? activeCls : idleCls;
+            }
+
+            function setupDropzone(dropzone, input, targetKey, nameEl) {
+                const handleFile = (file) => {
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const fallbackDt = Math.max(0.001, parseFloat(el.fallbackDtInput.value) || 0.02);
+                            const parsed = parseCSVText(e.target.result, fallbackDt);
+                            state[targetKey] = { ...parsed, name: file.name };
+                            nameEl.innerHTML = `<span class="text-emerald-700 font-semibold">${file.name}</span> (${parsed.t.length} rows)`;
+                            hideBanner();
+                            alignDatasets();
+                        } catch (err) {
+                            showBanner(`Error reading ${file.name}: ${err.message}`, 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+
+                dropzone.addEventListener('click', () => input.click());
+                input.addEventListener('change', () => handleFile(input.files[0]));
+                dropzone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropzone.classList.add('dropzone-active');
+                });
+                dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dropzone-active'));
+                dropzone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove('dropzone-active');
+                    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        handleFile(e.dataTransfer.files[0]);
+                    }
+                });
+            }
+
+            // Wire up events
+            el.navStep1.addEventListener('click', () => switchStep(1));
+            el.navStep2.addEventListener('click', () => switchStep(2));
+            el.statusBannerClose.addEventListener('click', hideBanner);
+
+            el.btnLoadSample.addEventListener('click', () => loadSampleData(true));
+            setupDropzone(el.encDropzone, el.encFileInput, 'rawEnc', el.encFileName);
+            setupDropzone(el.gyroDropzone, el.gyroFileInput, 'rawGyro', el.gyroFileName);
+
+            el.encUnitRad.addEventListener('click', () => { state.encUnit = 'rad'; updateUnitButtons(); alignDatasets(); });
+            el.encUnitDeg.addEventListener('click', () => { state.encUnit = 'deg'; updateUnitButtons(); alignDatasets(); });
+            el.gyroUnitRad.addEventListener('click', () => { state.gyroUnit = 'rad'; updateUnitButtons(); alignDatasets(); });
+            el.gyroUnitDeg.addEventListener('click', () => { state.gyroUnit = 'deg'; updateUnitButtons(); alignDatasets(); });
+
+            // Copy MATLAB Code (using execCommand for iFrame compatibility)
+            el.btnCopyMatlab.addEventListener('click', () => {
+                const ta = document.createElement('textarea');
+                ta.value = el.matlabCodeSnippet.textContent;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    const orig = el.btnCopyMatlab.textContent;
+                    el.btnCopyMatlab.textContent = 'Copied!';
+                    setTimeout(() => { el.btnCopyMatlab.textContent = orig; }, 1600);
+                } catch (err) {
+                    showBanner('Unable to copy code automatically.', 'error');
+                }
+                document.body.removeChild(ta);
+            });
+
+            // Filter Gain L_h synchronization
+            el.lhSlider.addEventListener('input', () => {
+                syncLhUI(el.lhSlider.value);
+                runStep1();
+            });
+            el.lhNumInput.addEventListener('change', () => {
+                syncLhUI(el.lhNumInput.value);
+                runStep1();
+            });
+
+            // Slip Controls
+            el.slipModeSelect.addEventListener('change', () => {
+                updateSlipControlsState();
+                runStep1();
+            });
+            el.slipPctSlider.addEventListener('input', () => {
+                el.slipPctNum.value = el.slipPctSlider.value;
+                runStep1();
+            });
+            el.slipPctNum.addEventListener('change', () => {
+                const v = Math.max(0, Math.min(100, parseFloat(el.slipPctNum.value) || 0));
+                el.slipPctNum.value = v;
+                el.slipPctSlider.value = v;
+                runStep1();
+            });
+            el.slipStartInput.addEventListener('change', runStep1);
+            el.slipDurationInput.addEventListener('change', runStep1);
+
+            // Step 1 Plot Tabs
+            el.step1TabA.addEventListener('click', () => {
+                state.step1Tab = 'A';
+                el.step1TabA.className = 'px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-indigo-700 shadow-sm cursor-pointer';
+                el.step1TabB.className = 'px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+                renderStep1Chart();
+            });
+            el.step1TabB.addEventListener('click', () => {
+                state.step1Tab = 'B';
+                el.step1TabB.className = 'px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-indigo-700 shadow-sm cursor-pointer';
+                el.step1TabA.className = 'px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+                renderStep1Chart();
+            });
+
+            // Step 1 Download Heading Plot (.png)
+            el.btnDownloadStep1Png.addEventListener('click', async () => {
+                const res = state.step1Result;
+                if (!res) return;
+                try {
+                    const { traces, layout } = buildStep1HeadingPlotConfig(res);
+                    const dataUrl = await Plotly.toImage(
+                        { data: traces, layout },
+                        { format: 'png', width: 1200, height: 650, scale: 2 }
+                    );
+                    const a = document.createElement('a');
+                    a.href = dataUrl;
+                    a.download = `heading_comparison_Lh_${res.LhStr}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                } catch (err) {
+                    showBanner(`Could not export PNG: ${err.message}`, 'error');
+                }
+            });
+
+            // Transition to Step 2 Prompt
+            el.btnProceedStep2.addEventListener('click', () => {
+                const val = parseFloat(el.chosenLhPromptInput.value);
+                if (isNaN(val) || val < 0 || val > 1) {
+                    el.chosenLhError.textContent = 'Please enter a valid number for L_h between 0 and 1.';
+                    el.chosenLhError.classList.remove('hidden');
+                    return;
+                }
+                el.chosenLhError.classList.add('hidden');
+                el.step2LhInput.value = formatLh(val);
+                switchStep(2);
+                runStep2Suite(true);
+            });
+
+            // Step 2 Controls
+            el.btnRunSuite.addEventListener('click', () => runStep2Suite(true));
+            el.btnCloseInspect.addEventListener('click', () => el.inspectPanel.classList.add('hidden'));
+
+            el.btnDownloadHistoryCsv.addEventListener('click', () => {
+                if (state.evalHistory.length === 0) return;
+                const lines = [
+                    'Run,Lh,Cutoff_Freq_Hz,No_Slip_RMS_deg,Mean_Slip_RMS_deg,Balanced_50_50_Metric_deg,Peak_Trial_RMS_deg,Timestamp'
+                ];
+                const chronological = [...state.evalHistory].reverse();
+                chronological.forEach(row => {
+                    lines.push([
+                        row.run,
+                        row.LhStr,
+                        row.cutoffFreqHz.toFixed(5),
+                        row.noSlipRms.toFixed(4),
+                        row.meanSlipRms.toFixed(4),
+                        row.combined.toFixed(4),
+                        row.peakTrialRms.toFixed(4),
+                        row.timestamp
+                    ].join(','));
+                });
+                downloadCSV('evaluation_history.csv', lines.join('\n'));
+            });
+
+            el.btnClearHistory.addEventListener('click', () => {
+                state.evalHistory = [];
+                renderHistoryTable();
+            });
+
+            // =====================================================================
+            // INITIALIZATION
+            // =====================================================================
+            window.addEventListener('load', () => {
+                syncLhUI(0.150);
+                updateSlipControlsState();
+                loadSampleData(false);
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EW306 Lab #2: DDV Simulation — Competency Evaluation</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & STIX Two Text Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#091824',
+              900: '#0f2537',
+              800: '#173752',
+              700: '#1f496d',
+            },
+            gold: {
+              500: '#d4a017',
+              600: '#b8860b',
+              100: '#fdf6e3',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            math: ['"STIX Two Text"', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .math-var {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: italic;
+    }
+    .math-rm {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: normal;
+    }
+    .math-vec {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: italic;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .dropzone-active {
+      border-color: #d4a017 !important;
+      background-color: #fdf6e3 !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Top Academic Header (Matches Lab 1 Interface) -->
+  <header class="bg-navy-900 text-white shadow-lg border-b-4 border-gold-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-xs font-bold tracking-wider uppercase bg-gold-500 text-navy-950 rounded">EW306</span>
+            <span class="text-xs text-slate-300 uppercase tracking-wider font-medium">80% Competency Deliverable</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight mt-1">
+            EW306 Lab #2: DDV Simulation — Competency Evaluation
+          </h1>
+        </div>
+
+        <!-- Student Info & Reset Controls -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-col">
+            <label for="studentName" class="text-[11px] uppercase tracking-wider text-slate-300 font-medium mb-0.5">Student Name</label>
+            <input id="studentName" type="text" placeholder="e.g., Jane Doe"
+              class="px-3 py-1.5 text-sm rounded-lg bg-navy-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-500 w-44 sm:w-48" />
+          </div>
+          <div class="flex flex-col">
+            <label for="studentId" class="text-[11px] uppercase tracking-wider text-slate-300 font-medium mb-0.5">Alpha</label>
+            <input id="studentId" type="text" placeholder="e.g., 281234"
+              class="px-3 py-1.5 text-sm rounded-lg bg-navy-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-500 w-36 sm:w-40" />
+          </div>
+          <div class="flex flex-col justify-end pt-4">
+            <button id="resetBtn" type="button"
+              class="px-3.5 py-1.5 text-sm font-semibold rounded-lg bg-slate-700 hover:bg-slate-600 text-white border border-slate-500 transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Reset Uploads
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+
+    <!-- Left Sidebar / Stepper -->
+    <aside class="w-full lg:w-72 shrink-0 flex flex-col gap-4">
+      <!-- Progress Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Overall Progress</span>
+          <span id="progressText" class="text-sm font-bold text-navy-900">0 / 3 Passed</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="progressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+          Upload your <strong>3×6 Euler table CSV</strong> (<span class="math-var">k</span> = 1–3) and your <strong>Case 1 &amp; Case 2</strong> MATLAB simulation CSVs to unlock your certificate.
+        </p>
+      </div>
+
+      <!-- Navigation -->
+      <nav id="caseNav" class="bg-white rounded-xl shadow-sm border border-slate-200 p-2 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible">
+        <!-- Populated dynamically by JS -->
+      </nav>
+
+      <!-- Reference Parameters Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 text-xs text-slate-600 space-y-1.5">
+        <div class="font-bold uppercase tracking-wider text-navy-900 text-[11px] mb-2">Lab #2 Reference Specs</div>
+        <div class="flex justify-between"><span>Target (<span class="math-var">x<sub>t</sub>, y<sub>t</sub></span>):</span><span class="font-mono font-semibold text-navy-900">(10, 20) m</span></div>
+        <div class="flex justify-between"><span>Speed (<span class="math-var">V*</span>):</span><span class="font-mono font-semibold text-navy-900">1.5 m/s</span></div>
+        <div class="flex justify-between"><span>Heading (<span class="math-var">ψ*</span>):</span><span class="font-mono font-semibold text-navy-900">1.1071 rad</span></div>
+        <div class="flex justify-between"><span>Samples (<span class="math-var">N</span>):</span><span class="font-mono font-semibold text-navy-900">1500</span></div>
+        <div class="flex justify-between"><span>Sample Period:</span><span class="font-mono font-semibold text-navy-900">0.009945 s</span></div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0">
+      <div id="mainContainer" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification (for clipboard copy) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-navy-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border border-gold-500/60">
+    <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (No native alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-navy-900">Reset All Uploaded Data?</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-5">
+        This will clear your uploaded CSV files and reset the Euler table and both initial condition evaluations back to <strong>Pending</strong>.
+      </p>
+      <div class="flex justify-end gap-3">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition">
+          Yes, Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================================
+    // LAB 2 REFERENCE CONFIGURATION & CLIENT-SIDE EULER SOLVER
+    // =========================================================================
+    const LAB2_CONFIG = {
+      xw: 10.0,
+      yw: 20.0,
+      V_star: 1.5,
+      Nsim: 1500,
+      R_inch: 4 * 0.0254,
+      L_inch: 18 * 0.0254,
+      R_doc: 0.102,
+      L_doc: 0.457
+    };
+    LAB2_CONFIG.psi_star = Math.atan2(LAB2_CONFIG.yw, LAB2_CONFIG.xw);
+    LAB2_CONFIG.tfin = Math.hypot(LAB2_CONFIG.xw, LAB2_CONFIG.yw) / LAB2_CONFIG.V_star;
+    LAB2_CONFIG.tsamp = LAB2_CONFIG.tfin / (LAB2_CONFIG.Nsim - 1);
+    LAB2_CONFIG.w_op_inch = LAB2_CONFIG.V_star / LAB2_CONFIG.R_inch;
+    LAB2_CONFIG.w_op_doc = LAB2_CONFIG.V_star / LAB2_CONFIG.R_doc;
+
+    function computeReferenceSim(x0, y0, psi0) {
+      const { Nsim, tsamp, V_star, psi_star, R_inch, L_inch } = LAB2_CONFIG;
+      const w_op = V_star / R_inch;
+
+      const t = new Float64Array(Nsim);
+      const x_op = new Float64Array(Nsim);
+      const y_op = new Float64Array(Nsim);
+      const x = new Float64Array(Nsim);
+      const y = new Float64Array(Nsim);
+      const psi = new Float64Array(Nsim);
+      const wR = new Float64Array(Nsim);
+      const wL = new Float64Array(Nsim);
+
+      const cosOp = Math.cos(psi_star);
+      const sinOp = Math.sin(psi_star);
+
+      for (let k = 0; k < Nsim; k++) {
+        t[k] = k * tsamp;
+        x_op[k] = V_star * cosOp * t[k];
+        y_op[k] = V_star * sinOp * t[k];
+      }
+
+      x[0] = x0;
+      y[0] = y0;
+      psi[0] = psi0;
+      wR[0] = w_op;
+      wL[0] = w_op;
+
+      for (let k = 1; k < Nsim; k++) {
+        const wr_prev = w_op;
+        const wl_prev = w_op;
+        wR[k - 1] = wr_prev;
+        wL[k - 1] = wl_prev;
+
+        const V = (R_inch / 2) * (wr_prev + wl_prev);
+        const r_rate = (R_inch / L_inch) * (wr_prev - wl_prev);
+
+        x[k] = x[k - 1] + tsamp * V * Math.cos(psi[k - 1]);
+        y[k] = y[k - 1] + tsamp * V * Math.sin(psi[k - 1]);
+        psi[k] = psi[k - 1] + tsamp * r_rate;
+      }
+      wR[Nsim - 1] = w_op;
+      wL[Nsim - 1] = w_op;
+
+      return { t, x_op, y_op, x, y, psi, wR, wL, w_op };
+    }
+
+    const REF_SOLUTIONS = {
+      2: computeReferenceSim(0, 0, LAB2_CONFIG.psi_star),
+      3: computeReferenceSim(0, 1, LAB2_CONFIG.psi_star)
+    };
+
+    function computeReferenceEulerTable() {
+      const dt = LAB2_CONFIG.tsamp;
+      const V_op = LAB2_CONFIG.V_star;
+      const psi_op = LAB2_CONFIG.psi_star;
+      const xdot = V_op * Math.cos(psi_op);
+      const ydot = V_op * Math.sin(psi_op);
+      const psidot = 0.0;
+
+      const rows = [];
+      let x = 0.0;
+      let y = 0.0;
+      let psi = psi_op;
+
+      for (let k = 0; k < 3; k++) {
+        rows.push([x, y, psi, xdot, ydot, psidot]);
+        x = x + dt * xdot;
+        y = y + dt * ydot;
+        psi = psi + dt * psidot;
+      }
+      return rows;
+    }
+
+    const REF_EULER_TABLE = computeReferenceEulerTable();
+
+    const CASES_META = [
+      {
+        id: 1,
+        short: 'Part 1',
+        title: 'Euler Table (k = 1–3)',
+        subtitle: '3×6 CSV • x, y, ψ, ẋ, ẏ, ψ̇',
+        filename: 'lab2_euler_table.csv'
+      },
+      {
+        id: 2,
+        short: 'Part 2',
+        title: 'Case 1: Origin Start (0, 0)',
+        subtitle: 'x₀ = 0, y₀ = 0, ψ₀ = ψ*',
+        x0: 0,
+        y0: 0,
+        filename: 'lab2_case1.csv'
+      },
+      {
+        id: 3,
+        short: 'Part 3',
+        title: 'Case 2: Offset Start (0, 1)',
+        subtitle: 'x₀ = 0, y₀ = 1, ψ₀ = ψ*',
+        x0: 0,
+        y0: 1,
+        filename: 'lab2_case2.csv'
+      },
+      {
+        id: 4,
+        short: 'Certificate',
+        title: 'Completion Certificate',
+        subtitle: 'Download .PNG Proof'
+      }
+    ];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    let appState = {
+      activeTab: 1,
+      status: { 1: 'pending', 2: 'pending', 3: 'pending' },
+      uploads: { 1: null, 2: null, 3: null },
+      completedAt: null
+    };
+
+    function allCasesPassed() {
+      return appState.status[1] === 'passed' && appState.status[2] === 'passed' && appState.status[3] === 'passed';
+    }
+
+    function countPassed() {
+      return [1, 2, 3].filter(id => appState.status[id] === 'passed').length;
+    }
+
+    // =========================================================================
+    // UTILITIES: CLIPBOARD, TOAST & ESCAPING
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function copyMATLABCommand(cmd) {
+      const ta = document.createElement('textarea');
+      ta.value = cmd;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('MATLAB export command copied!');
+      } catch (err) {
+        showToast('Please select and copy the command manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // PART 1: EULER TABLE (3x6 CSV) PARSING & VALIDATION
+    // =========================================================================
+    function parseEulerTableCSV(text) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const rows = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const parts = line.includes(',') ? line.split(',') : line.split(/[\s;]+/);
+        if (rows.length === 0 && parts.some(p => isNaN(Number(p.trim())) && p.trim().toLowerCase() !== 'nan')) {
+          continue;
+        }
+        const nums = parts.map(p => {
+          const s = p.trim();
+          if (s === '' || s.toLowerCase() === 'nan') return NaN;
+          return Number(s);
+        });
+        if (nums.length > 0) rows.push(nums);
+      }
+
+      if (rows.length === 0) {
+        return { error: 'No numeric data found. Ensure you exported your 3×6 matrix with writematrix.' };
+      }
+      if (rows.length === 3 && rows[0].length === 7 &&
+          Math.abs(rows[0][0] - 1) < 1e-6 && Math.abs(rows[1][0] - 2) < 1e-6 && Math.abs(rows[2][0] - 3) < 1e-6) {
+        return { error: 'Detected 7 columns including the k index column. Please export only the 3×6 matrix [x, y, psi, x_dot, y_dot, psi_dot].' };
+      }
+      if (rows.length === 6 && rows[0].length === 3) {
+        return { error: 'Detected a 6×3 matrix instead of 3×6. Check if your matrix is transposed.' };
+      }
+      if (rows.length !== 3 || rows.some(r => r.length !== 6)) {
+        return { error: `Expected a 3×6 CSV matrix (k = 1, 2, 3 by [x, y, ψ, ẋ, ẏ, ψ̇]), but found ${rows.length}×${rows[0].length}.` };
+      }
+
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 6; c++) {
+          if (isNaN(rows[r][c]) || !isFinite(rows[r][c])) {
+            return { error: `Entry (row ${r + 1}, col ${c + 1}) is NaN or invalid. Populate all 18 entries of the 3×6 table.` };
+          }
+        }
+      }
+      return { matrix: rows };
+    }
+
+    function evaluateEulerTableUpload(fileName, text) {
+      const parsed = parseEulerTableCSV(text);
+      if (parsed.error) {
+        appState.uploads[1] = {
+          fileName,
+          matrix: null,
+          cellOk: null,
+          passedCount: 0,
+          messages: [parsed.error],
+          passed: false
+        };
+        appState.status[1] = 'try_again';
+        appState.completedAt = null;
+        renderSidebar();
+        renderMain();
+        return;
+      }
+
+      const mat = parsed.matrix;
+      const colNames = ['x', 'y', 'ψ', 'ẋ', 'ẏ', 'ψ̇'];
+      const cellOk = [
+        [false, false, false, false, false, false],
+        [false, false, false, false, false, false],
+        [false, false, false, false, false, false]
+      ];
+      const messages = [];
+      let passedCount = 0;
+      let degHintGiven = false;
+      let dtHintGiven = false;
+
+      const psiDeg = LAB2_CONFIG.psi_star * 180 / Math.PI;
+      const xdotDeg = LAB2_CONFIG.V_star * Math.cos(LAB2_CONFIG.psi_star * Math.PI / 180);
+      const ydotDeg = LAB2_CONFIG.V_star * Math.sin(LAB2_CONFIG.psi_star * Math.PI / 180);
+
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 6; c++) {
+          const stu = mat[r][c];
+          const ref = REF_EULER_TABLE[r][c];
+          let tol;
+          if (Math.abs(ref) < 1e-12) {
+            tol = 0.002;
+          } else if (c === 0 || c === 1) {
+            tol = Math.max(0.0005, 0.03 * Math.abs(ref));
+          } else if (c === 2) {
+            tol = 0.015;
+          } else {
+            tol = Math.max(0.015, 0.025 * Math.abs(ref));
+          }
+
+          const ok = Math.abs(stu - ref) <= tol;
+          cellOk[r][c] = ok;
+          if (ok) {
+            passedCount++;
+          } else {
+            let hint = '';
+            if (c === 2 && Math.abs(stu - psiDeg) < 1.0 && !degHintGiven) {
+              hint = ' — Use radians (≈ 1.11 rad), not degrees.';
+              degHintGiven = true;
+            } else if ((c === 3 && Math.abs(stu - xdotDeg) < 0.05) || (c === 4 && Math.abs(stu - ydotDeg) < 0.05)) {
+              if (!degHintGiven) {
+                hint = ' — Check that cos(ψ) and sin(ψ) use radians, not degrees.';
+                degHintGiven = true;
+              }
+            } else if ((c === 0 || c === 1) && r > 0 && Math.abs(stu - REF_EULER_TABLE[0][c + 3] * r) < 0.05 && !dtHintGiven) {
+              hint = ' — Did you forget to multiply the state derivative by t_samp = mean(diff(time))?';
+              dtHintGiven = true;
+            }
+            messages.push(`Row k = ${r + 1}, ${colNames[c]}: got ${Number(stu).toPrecision(4)}${hint}`);
+          }
+        }
+      }
+
+      const passed = (passedCount === 18);
+      appState.uploads[1] = {
+        fileName,
+        matrix: mat,
+        cellOk,
+        passedCount,
+        messages,
+        passed
+      };
+      appState.status[1] = passed ? 'passed' : 'try_again';
+
+      if (allCasesPassed() && !appState.completedAt) {
+        appState.completedAt = new Date();
+      } else if (!allCasesPassed()) {
+        appState.completedAt = null;
+      }
+
+      renderSidebar();
+      renderMain();
+    }
+
+    // =========================================================================
+    // PARTS 2 & 3: SIMULATION CSV PARSING & VALIDATION (CASE 1 & CASE 2)
+    // =========================================================================
+    function parseSimulationCSV(text) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const rows = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const parts = line.includes(',') ? line.split(',') : line.split(/[\s;]+/);
+        if (rows.length === 0 && parts.some(p => isNaN(Number(p.trim())) && p.trim().toLowerCase() !== 'nan')) {
+          continue;
+        }
+        const nums = parts.map(p => {
+          const s = p.trim();
+          if (s === '' || s.toLowerCase() === 'nan') return NaN;
+          return Number(s);
+        });
+        if (nums.length > 0) rows.push(nums);
+      }
+
+      if (rows.length === 0) {
+        return { error: 'No numeric data rows found. Make sure you exported your MATLAB data as a CSV file.' };
+      }
+
+      const numCols = rows[0].length;
+      if (numCols !== 4 && numCols !== 5) {
+        return { error: `Expected 5 columns [t, x, y, w_R, w_L] (or 4 columns [x, y, w_R, w_L]), but detected ${numCols} columns.` };
+      }
+
+      const N = rows.length;
+      const hasTime = (numCols === 5);
+      const t = new Float64Array(N);
+      const x = new Float64Array(N);
+      const y = new Float64Array(N);
+      const wR = new Float64Array(N);
+      const wL = new Float64Array(N);
+
+      for (let i = 0; i < N; i++) {
+        const r = rows[i];
+        if (hasTime) {
+          t[i] = r[0]; x[i] = r[1]; y[i] = r[2]; wR[i] = r[3]; wL[i] = r[4];
+        } else {
+          t[i] = (i / Math.max(1, N - 1)) * LAB2_CONFIG.tfin;
+          x[i] = r[0]; y[i] = r[1]; wR[i] = r[2]; wL[i] = r[3];
+        }
+      }
+
+      return { N, t, x, y, wR, wL };
+    }
+
+    function evaluateCaseUpload(caseId, fileName, text) {
+      const parsed = parseSimulationCSV(text);
+      if (parsed.error) {
+        appState.uploads[caseId] = {
+          fileName,
+          data: null,
+          metrics: null,
+          messages: [parsed.error],
+          passed: false
+        };
+        appState.status[caseId] = 'try_again';
+        appState.completedAt = null;
+        renderSidebar();
+        renderMain();
+        return;
+      }
+
+      const ref = REF_SOLUTIONS[caseId];
+      const meta = CASES_META[caseId - 1];
+      const messages = [];
+
+      const countOk = (parsed.N === LAB2_CONFIG.Nsim);
+      if (!countOk) {
+        messages.push(`Expected ${LAB2_CONFIG.Nsim} time samples (linspace with 1500 points), but your file has ${parsed.N} rows.`);
+      }
+
+      const x0Err = Math.abs(parsed.x[0] - meta.x0);
+      const y0Err = Math.abs(parsed.y[0] - meta.y0);
+      const icOk = !isNaN(x0Err) && !isNaN(y0Err) && x0Err <= 0.05 && y0Err <= 0.05;
+      if (!icOk) {
+        const otherMeta = CASES_META[caseId === 2 ? 2 : 1];
+        if (Math.abs(parsed.x[0] - otherMeta.x0) <= 0.05 && Math.abs(parsed.y[0] - otherMeta.y0) <= 0.05) {
+          messages.push(`It looks like you uploaded ${otherMeta.title} (starts at (${otherMeta.x0}, ${otherMeta.y0})) instead of ${meta.title} (starts at (${meta.x0}, ${meta.y0})).`);
+        } else {
+          messages.push(`Initial position mismatch: expected (${meta.x0}, ${meta.y0}), got (${isNaN(parsed.x[0]) ? 'NaN' : parsed.x[0].toFixed(3)}, ${isNaN(parsed.y[0]) ? 'NaN' : parsed.y[0].toFixed(3)}).`);
+        }
+      }
+
+      let maxPosErr = 0;
+      let maxWRErrInch = 0, maxWLErrInch = 0;
+      let maxWRErrDoc = 0, maxWLErrDoc = 0;
+      let hasPosNaN = false;
+      let hasWNaN = false;
+
+      for (let i = 0; i < parsed.N; i++) {
+        const refIdx = Math.min(LAB2_CONFIG.Nsim - 1, Math.round((i / Math.max(1, parsed.N - 1)) * (LAB2_CONFIG.Nsim - 1)));
+        if (isNaN(parsed.x[i]) || isNaN(parsed.y[i])) {
+          hasPosNaN = true;
+        } else {
+          const d = Math.hypot(parsed.x[i] - ref.x[refIdx], parsed.y[i] - ref.y[refIdx]);
+          if (d > maxPosErr) maxPosErr = d;
+        }
+
+        if (i < parsed.N - 1) {
+          if (isNaN(parsed.wR[i]) || isNaN(parsed.wL[i])) {
+            hasWNaN = true;
+          } else {
+            maxWRErrInch = Math.max(maxWRErrInch, Math.abs(parsed.wR[i] - LAB2_CONFIG.w_op_inch));
+            maxWLErrInch = Math.max(maxWLErrInch, Math.abs(parsed.wL[i] - LAB2_CONFIG.w_op_inch));
+            maxWRErrDoc = Math.max(maxWRErrDoc, Math.abs(parsed.wR[i] - LAB2_CONFIG.w_op_doc));
+            maxWLErrDoc = Math.max(maxWLErrDoc, Math.abs(parsed.wL[i] - LAB2_CONFIG.w_op_doc));
+          }
+        }
+      }
+
+      const useDoc = Math.max(maxWRErrDoc, maxWLErrDoc) < Math.max(maxWRErrInch, maxWLErrInch);
+      const maxWRErr = useDoc ? maxWRErrDoc : maxWRErrInch;
+      const maxWLErr = useDoc ? maxWLErrDoc : maxWLErrInch;
+      const refW = useDoc ? LAB2_CONFIG.w_op_doc : LAB2_CONFIG.w_op_inch;
+
+      const posOk = !hasPosNaN && icOk && maxPosErr <= 0.15;
+      const wROk = !hasWNaN && maxWRErr <= 0.25;
+      const wLOk = !hasWNaN && maxWLErr <= 0.25;
+
+      if (hasPosNaN) {
+        messages.push('Position columns (x, y) contain NaN values.');
+      } else if (!posOk && icOk) {
+        messages.push(`X–Y trajectory deviates from the reference Euler solution (max error: ${maxPosErr.toFixed(3)} m, tolerance: 0.15 m). Check your Euler integration loop and ddv_kinematics function.`);
+      }
+
+      if (hasWNaN) {
+        messages.push('Wheel speed columns contain NaN values before the final sample.');
+      } else {
+        if (!wROk) messages.push(`Right wheel speed deviates from operating value (max error: ${maxWRErr.toFixed(3)} rad/s, expected ≈ ${refW.toFixed(2)} rad/s).`);
+        if (!wLOk) messages.push(`Left wheel speed deviates from operating value (max error: ${maxWLErr.toFixed(3)} rad/s, expected ≈ ${refW.toFixed(2)} rad/s).`);
+      }
+
+      const passed = countOk && posOk && wROk && wLOk;
+
+      appState.uploads[caseId] = {
+        fileName,
+        data: parsed,
+        metrics: { N: parsed.N, countOk, maxPosErr, posOk, maxWRErr, wROk, maxWLErr, wLOk, refW },
+        messages,
+        passed
+      };
+      appState.status[caseId] = passed ? 'passed' : 'try_again';
+
+      if (allCasesPassed() && !appState.completedAt) {
+        appState.completedAt = new Date();
+      } else if (!allCasesPassed()) {
+        appState.completedAt = null;
+      }
+
+      renderSidebar();
+      renderMain();
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDERING
+    // =========================================================================
+    function selectTab(tabId) {
+      if (tabId === 4 && !allCasesPassed()) return;
+      appState.activeTab = tabId;
+      renderSidebar();
+      renderMain();
+    }
+
+    function renderSidebar() {
+      const passedCount = countPassed();
+      document.getElementById('progressText').textContent = `${passedCount} / 3 Passed`;
+      document.getElementById('progressBar').style.width = `${(passedCount / 3) * 100}%`;
+
+      const unlockedCert = allCasesPassed();
+      const nav = document.getElementById('caseNav');
+
+      nav.innerHTML = CASES_META.map(c => {
+        const isActive = appState.activeTab === c.id;
+        const isCert = c.id === 4;
+        const locked = isCert && !unlockedCert;
+
+        let badge = '';
+        if (isCert) {
+          badge = unlockedCert
+            ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-gold-500 text-navy-950">Ready</span>'
+            : '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-slate-200 text-slate-500">Locked</span>';
+        } else {
+          const st = appState.status[c.id];
+          if (st === 'passed') {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-emerald-700">Passed</span>';
+          } else if (st === 'try_again') {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-red-100 text-red-700">Retry</span>';
+          } else {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-slate-100 text-slate-500">Pending</span>';
+          }
+        }
+
+        const baseClasses = isActive
+          ? 'bg-navy-900 text-white shadow-sm'
+          : locked
+            ? 'bg-slate-50 text-slate-400 cursor-not-allowed opacity-70'
+            : 'hover:bg-slate-100 text-slate-700';
+
+        return `
+          <button type="button"
+            onclick="${locked ? '' : `selectTab(${c.id})`}"
+            ${locked ? 'disabled' : ''}
+            class="text-left px-3 py-2.5 rounded-lg transition flex items-center justify-between gap-2 shrink-0 lg:w-full ${baseClasses}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold uppercase tracking-wider ${isActive ? 'text-gold-500' : 'text-slate-400'}">${c.short}</div>
+              <div class="text-sm font-semibold truncate">${c.title}</div>
+              <div class="text-[11px] truncate ${isActive ? 'text-slate-300' : 'text-slate-400'}">${c.subtitle}</div>
+            </div>
+            <div class="shrink-0">${badge}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderMain() {
+      const container = document.getElementById('mainContainer');
+      if (appState.activeTab === 1) {
+        container.innerHTML = renderEulerTableView();
+        bindEulerDropzoneEvents();
+      } else if (appState.activeTab === 2 || appState.activeTab === 3) {
+        container.innerHTML = renderCaseView(appState.activeTab);
+        bindDropzoneEvents(appState.activeTab);
+        if (appState.uploads[appState.activeTab]?.data) {
+          drawComparisonPlots(appState.activeTab);
+        }
+      } else {
+        container.innerHTML = renderCertificateTab();
+        renderCertificateCanvas();
+      }
+    }
+
+    // =========================================================================
+    // PART 1 VIEW: EULER INTEGRATION TABLE (k = 1, 2, 3)
+    // =========================================================================
+    function renderEulerTableView() {
+      const meta = CASES_META[0];
+      const up = appState.uploads[1];
+      const matlabCmd = `writematrix(euler_table, '${meta.filename}')`;
+
+      const headers = ['k', 'x', 'y', 'ψ', 'x&#775;', 'y&#775;', 'ψ&#775;'];
+      let tableRowsHTML = '';
+      for (let r = 0; r < 3; r++) {
+        let cellsHTML = `<td class="px-3 py-2.5 text-center font-mono text-sm font-bold text-navy-900 bg-slate-50 border border-slate-300">${r + 1}</td>`;
+        for (let c = 0; c < 6; c++) {
+          let cellText = '—';
+          let cellCls = 'bg-white text-slate-400';
+          if (up && up.matrix) {
+            const val = up.matrix[r][c];
+            cellText = Math.abs(val) < 1e-12 ? '0' : Number(val).toPrecision(4);
+            cellCls = up.cellOk[r][c]
+              ? 'bg-emerald-50 text-emerald-900 font-semibold'
+              : 'bg-red-50 text-red-900 font-semibold';
+          } else if (r === 0 && c === 0) {
+            cellText = '0'; cellCls = 'bg-slate-50/60 text-slate-600';
+          } else if (r === 0 && c === 1) {
+            cellText = '0'; cellCls = 'bg-slate-50/60 text-slate-600';
+          } else if (r === 0 && c === 2) {
+            cellText = '1.11'; cellCls = 'bg-slate-50/60 text-slate-600';
+          }
+          cellsHTML += `<td class="px-3 py-2.5 text-center font-mono text-sm border border-slate-300 ${cellCls}">${cellText}</td>`;
+        }
+        tableRowsHTML += `<tr>${cellsHTML}</tr>`;
+      }
+
+      let resultsHTML = '';
+      if (up) {
+        resultsHTML = up.passed
+          ? `
+            <div class="mt-5 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm">Part 1 Verified — Euler Integration Table Passed (18 / 18 Entries)!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">File: <span class="font-mono font-semibold">${escapeHtml(up.fileName)}</span></p>
+                </div>
+              </div>
+              <button type="button" onclick="selectTab(2)"
+                class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
+                Proceed to Part 2 (Case 1) →
+              </button>
+            </div>
+          `
+          : `
+            <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-300 text-red-900">
+              <div class="flex items-center gap-2 font-bold text-sm mb-1.5">
+                <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Verification Failed (${escapeHtml(up.fileName)}${up.matrix ? ` • ${up.passedCount}/18 correct` : ''}) — Fix &amp; Re-Upload
+              </div>
+              <ul class="list-disc list-inside text-xs space-y-1 text-red-800 max-h-48 overflow-y-auto">
+                ${up.messages.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+      }
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 1 of 3 • Step-by-Step Euler Integration</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Euler Integration Table (k = 1, 2, 3)</h2>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
+            x₀ = 0, y₀ = 0, ψ₀ = ψ* &nbsp;|&nbsp; T_samp = ${LAB2_CONFIG.tsamp.toFixed(6)} s
+          </div>
+        </div>
+
+        <!-- Step 1: MATLAB Export Command -->
+        <div class="mt-5 p-4 rounded-xl bg-navy-950 text-slate-100 border border-navy-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-500">Step 1: Export Your 3×6 Euler Table from MATLAB</span>
+            <button type="button" onclick="copyMATLABCommand(\`${matlabCmd}\`)"
+              class="px-2.5 py-1 text-xs font-semibold rounded bg-navy-800 hover:bg-navy-700 text-white border border-slate-600 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copy MATLAB Command
+            </button>
+          </div>
+          <pre class="text-xs sm:text-sm font-mono text-emerald-300 overflow-x-auto py-1"><code>${matlabCmd}</code></pre>
+          <p class="text-[11px] text-slate-300 mt-2">
+            Export a <strong>3×6</strong> matrix (rows <span class="font-mono text-slate-200">k = 1, 2, 3</span>; omit the <span class="font-mono">k</span> column) with columns <span class="font-mono text-emerald-300">[x, y, psi, x_dot, y_dot, psi_dot]</span>, using Case 1 initial conditions (<span class="font-mono">x₀ = 0, y₀ = 0, ψ₀ = ψ*</span>) and <span class="font-mono text-slate-200">t_samp = mean(diff(time))</span>.
+          </p>
+        </div>
+
+        <!-- Step 2: Upload Dropzone -->
+        <div class="mt-5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Step 2: Upload ${meta.filename}</label>
+          <div id="eulerDropzone"
+            class="border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50 hover:bg-slate-100/80">
+            <input id="eulerFileInput" type="file" accept=".csv,.txt" class="hidden" />
+            <div class="w-11 h-11 rounded-full bg-navy-900/10 text-navy-900 mx-auto flex items-center justify-center mb-2.5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-navy-900">
+              Drag &amp; drop your <span class="font-mono">${meta.filename}</span> file here, or <span class="text-gold-600 underline">browse</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-1">Accepts MATLAB CSV files (3 rows × 6 columns)</p>
+          </div>
+        </div>
+
+        <!-- Table Preview / Per-Cell Results -->
+        <div class="mt-6">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            ${up && up.matrix ? 'Uploaded 3×6 Euler Table (Per-Cell Verification)' : 'Expected Table Structure (3×6 Data Matrix)'}
+          </h3>
+          <div class="overflow-x-auto rounded-lg border border-slate-300">
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="bg-navy-900 text-white">
+                  ${headers.map(h => `<th class="px-3 py-2 text-center math-var text-base font-semibold border border-navy-800">${h}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRowsHTML}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${resultsHTML}
+      `;
+    }
+
+    function bindEulerDropzoneEvents() {
+      const dz = document.getElementById('eulerDropzone');
+      const input = document.getElementById('eulerFileInput');
+      if (!dz || !input) return;
+
+      const handleFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => evaluateEulerTableUpload(file.name, e.target.result);
+        reader.readAsText(file);
+      };
+
+      dz.addEventListener('click', () => input.click());
+      input.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      });
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('dropzone-active');
+      });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dropzone-active'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('dropzone-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    // =========================================================================
+    // PARTS 2 & 3 VIEW: CASE 1 & CASE 2 SIMULATION CSV
+    // =========================================================================
+    function renderCaseView(caseId) {
+      const meta = CASES_META[caseId - 1];
+      const up = appState.uploads[caseId];
+      const matlabCmd = `writematrix([time_vec(:), x_pos(:), y_pos(:), w_right(:), w_left(:)], '${meta.filename}')`;
+
+      let resultsHTML = '';
+      if (up) {
+        const banner = up.passed
+          ? `
+            <div class="mt-5 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm">${meta.short} Verified — Data Matches Reference Simulation!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">File: <span class="font-mono font-semibold">${escapeHtml(up.fileName)}</span></p>
+                </div>
+              </div>
+              <button type="button" onclick="selectTab(${caseId === 2 ? 3 : (allCasesPassed() ? 4 : (appState.status[1] !== 'passed' ? 1 : 2))})"
+                class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
+                ${caseId === 2 ? 'Proceed to Part 3 (Case 2) →' : (allCasesPassed() ? 'View Completion Certificate →' : (appState.status[1] !== 'passed' ? 'Complete Part 1 →' : 'Go to Part 2 →'))}
+              </button>
+            </div>
+          `
+          : `
+            <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-300 text-red-900">
+              <div class="flex items-center gap-2 font-bold text-sm mb-1.5">
+                <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Verification Failed (${escapeHtml(up.fileName)}) — Review &amp; Re-Upload
+              </div>
+              <ul class="list-disc list-inside text-xs space-y-1 text-red-800">
+                ${up.messages.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+
+        let metricsGrid = '';
+        if (up.metrics) {
+          const m = up.metrics;
+          const card = (label, val, ok) => `
+            <div class="p-3 rounded-lg border ${ok ? 'bg-emerald-50/60 border-emerald-200' : 'bg-red-50/60 border-red-200'}">
+              <div class="text-[11px] uppercase tracking-wider font-semibold ${ok ? 'text-emerald-700' : 'text-red-700'}">${label}</div>
+              <div class="mt-1 flex items-baseline justify-between">
+                <span class="font-mono text-sm font-bold text-navy-900">${val}</span>
+                <span class="text-xs font-bold ${ok ? 'text-emerald-600' : 'text-red-600'}">${ok ? 'PASS' : 'FAIL'}</span>
+              </div>
+            </div>
+          `;
+          metricsGrid = `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+              ${card('Sample Count', `${m.N} / 1500`, m.countOk)}
+              ${card('Max Pos. Error', `${m.maxPosErr.toFixed(4)} m`, m.posOk)}
+              ${card('Max ω_R Error', `${m.maxWRErr.toFixed(4)} rad/s`, m.wROk)}
+              ${card('Max ω_L Error', `${m.maxWLErr.toFixed(4)} rad/s`, m.wLOk)}
+            </div>
+          `;
+        }
+
+        let plotsHTML = '';
+        if (up.data) {
+          plotsHTML = `
+            <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-navy-900">X–Y Trajectory Comparison</h4>
+                  <div class="flex items-center gap-3 text-[11px]">
+                    <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5 border-t-2 border-dashed border-slate-500"></span>Operating</span>
+                    <span class="flex items-center gap-1"><span class="inline-block w-3 h-1 rounded ${up.passed ? 'bg-emerald-600' : 'bg-red-600'}"></span>Uploaded</span>
+                  </div>
+                </div>
+                <div class="w-full h-64 relative">
+                  <canvas id="xyPlotCanvas" class="w-full h-full block rounded bg-white border border-slate-200"></canvas>
+                </div>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-navy-900">Wheel Speeds vs. Time</h4>
+                  <div class="flex items-center gap-3 text-[11px]">
+                    <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5 border-t-2 border-dashed border-slate-500"></span>Operating</span>
+                    <span class="flex items-center gap-1"><span class="inline-block w-3 h-1 rounded bg-blue-600"></span>ω_R</span>
+                    <span class="flex items-center gap-1"><span class="inline-block w-3 h-1 rounded bg-amber-500"></span>ω_L</span>
+                  </div>
+                </div>
+                <div class="w-full h-64 relative">
+                  <canvas id="wheelPlotCanvas" class="w-full h-full block rounded bg-white border border-slate-200"></canvas>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        resultsHTML = banner + metricsGrid + plotsHTML;
+      }
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part ${caseId} of 3 • DDV Euler Simulation</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">${meta.title}</h2>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
+            ${meta.subtitle}
+          </div>
+        </div>
+
+        <!-- Step 1: MATLAB Export Command -->
+        <div class="mt-5 p-4 rounded-xl bg-navy-950 text-slate-100 border border-navy-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-500">Step 1: Export Your ${meta.short} Data from MATLAB</span>
+            <button type="button" onclick="copyMATLABCommand(\`${matlabCmd}\`)"
+              class="px-2.5 py-1 text-xs font-semibold rounded bg-navy-800 hover:bg-navy-700 text-white border border-slate-600 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copy MATLAB Command
+            </button>
+          </div>
+          <pre class="text-xs sm:text-sm font-mono text-emerald-300 overflow-x-auto py-1"><code>${matlabCmd}</code></pre>
+          <p class="text-[11px] text-slate-300 mt-2">
+            Replace the placeholder names above with your own MATLAB variables (using <span class="font-mono text-emerald-300">(:)</span> ensures each is exported as a column vector):
+          </p>
+          <ul class="mt-1.5 space-y-0.5 text-[11px] text-slate-400 list-disc list-inside">
+            <li><span class="font-mono text-slate-200">time_vec</span> — simulation time vector (<span class="font-mono">N = 1500</span> samples; optional, 4-column export without time is also accepted)</li>
+            <li><span class="font-mono text-slate-200">x_pos, y_pos</span> — simulated X and Y positions (m) of the DDV</li>
+            <li><span class="font-mono text-slate-200">w_right, w_left</span> — simulated right and left wheel speeds (rad/s); final sample is safely ignored if <span class="font-mono">0</span> or <span class="font-mono">NaN</span></li>
+          </ul>
+        </div>
+
+        <!-- Step 2: Upload Dropzone -->
+        <div class="mt-5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Step 2: Upload ${meta.filename}</label>
+          <div id="caseDropzone"
+            class="border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50 hover:bg-slate-100/80">
+            <input id="caseFileInput" type="file" accept=".csv,.txt" class="hidden" />
+            <div class="w-11 h-11 rounded-full bg-navy-900/10 text-navy-900 mx-auto flex items-center justify-center mb-2.5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-navy-900">
+              Drag &amp; drop <span class="font-mono">${meta.filename}</span> here, or <span class="text-gold-600 underline">browse</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-1">Accepts MATLAB CSV files (1500 rows × 4 or 5 columns)</p>
+          </div>
+        </div>
+
+        ${resultsHTML}
+      `;
+    }
+
+    function bindDropzoneEvents(caseId) {
+      const dz = document.getElementById('caseDropzone');
+      const input = document.getElementById('caseFileInput');
+      if (!dz || !input) return;
+
+      const handleFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => evaluateCaseUpload(caseId, file.name, e.target.result);
+        reader.readAsText(file);
+      };
+
+      dz.addEventListener('click', () => input.click());
+      input.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      });
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('dropzone-active');
+      });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dropzone-active'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('dropzone-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    // =========================================================================
+    // CANVAS COMPARISON PLOTS (X–Y & WHEEL SPEEDS)
+    // =========================================================================
+    function setupHiDPICanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      return { ctx, W: rect.width, H: rect.height };
+    }
+
+    function drawComparisonPlots(caseId) {
+      const up = appState.uploads[caseId];
+      const ref = REF_SOLUTIONS[caseId];
+      if (!up?.data || !ref) return;
+      drawXYPlot(ref, up.data, up.passed);
+      drawWheelPlot(ref, up.data, up.metrics?.refW || ref.w_op);
+    }
+
+    function drawXYPlot(ref, stu, passed) {
+      const canvas = document.getElementById('xyPlotCanvas');
+      if (!canvas) return;
+      const { ctx, W, H } = setupHiDPICanvas(canvas);
+
+      const pad = { l: 46, r: 18, t: 16, b: 36 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      let minX = -1, maxX = 12, minY = -1, maxY = 23;
+      const step = Math.max(1, Math.floor(stu.N / 200));
+      for (let i = 0; i < stu.N; i += step) {
+        if (!isNaN(stu.x[i])) { minX = Math.min(minX, stu.x[i] - 1); maxX = Math.max(maxX, stu.x[i] + 1); }
+        if (!isNaN(stu.y[i])) { minY = Math.min(minY, stu.y[i] - 1); maxY = Math.max(maxY, stu.y[i] + 1); }
+      }
+
+      const sx = x => pad.l + ((x - minX) / (maxX - minX)) * pw;
+      const sy = y => pad.t + ph - ((y - minY) / (maxY - minY)) * ph;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gx = pad.l + (i / 4) * pw;
+        const gy = pad.t + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText((minX + (i / 4) * (maxX - minX)).toFixed(0), gx, pad.t + ph + 14);
+        ctx.textAlign = 'right';
+        ctx.fillText((maxY - (i / 4) * (maxY - minY)).toFixed(0), pad.l - 6, gy + 3);
+      }
+
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('X (m)', pad.l + pw / 2, H - 6);
+      ctx.save();
+      ctx.translate(13, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Y (m)', 0, 0);
+      ctx.restore();
+
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      for (let i = 0; i < ref.x_op.length; i += 10) {
+        const px = sx(ref.x_op[i]), py = sy(ref.y_op[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.lineTo(sx(ref.x_op[ref.x_op.length - 1]), sy(ref.y_op[ref.y_op.length - 1]));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = passed ? '#059669' : '#dc2626';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < stu.N; i += Math.max(1, Math.floor(stu.N / 300))) {
+        if (isNaN(stu.x[i]) || isNaN(stu.y[i])) continue;
+        const px = sx(stu.x[i]), py = sy(stu.y[i]);
+        if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+      }
+      if (!isNaN(stu.x[stu.N - 1]) && !isNaN(stu.y[stu.N - 1])) {
+        ctx.lineTo(sx(stu.x[stu.N - 1]), sy(stu.y[stu.N - 1]));
+      }
+      ctx.stroke();
+
+      const wx = sx(LAB2_CONFIG.xw), wy = sy(LAB2_CONFIG.yw);
+      ctx.fillStyle = '#0f2537';
+      ctx.beginPath();
+      ctx.moveTo(wx, wy - 5); ctx.lineTo(wx + 5, wy); ctx.lineTo(wx, wy + 5); ctx.lineTo(wx - 5, wy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawWheelPlot(ref, stu, refW) {
+      const canvas = document.getElementById('wheelPlotCanvas');
+      if (!canvas) return;
+      const { ctx, W, H } = setupHiDPICanvas(canvas);
+
+      const pad = { l: 46, r: 18, t: 16, b: 36 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const maxT = Math.max(LAB2_CONFIG.tfin, stu.t[stu.N - 1] || LAB2_CONFIG.tfin);
+      const Nu = Math.max(1, stu.N - 1);
+
+      let minW = refW - 3;
+      let maxW = refW + 3;
+      for (let i = 0; i < Nu; i += 5) {
+        if (!isNaN(stu.wR[i])) { minW = Math.min(minW, stu.wR[i] - 1); maxW = Math.max(maxW, stu.wR[i] + 1); }
+        if (!isNaN(stu.wL[i])) { minW = Math.min(minW, stu.wL[i] - 1); maxW = Math.max(maxW, stu.wL[i] + 1); }
+      }
+
+      const sx = t => pad.l + (t / maxT) * pw;
+      const sy = w => pad.t + ph - ((w - minW) / (maxW - minW)) * ph;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gx = pad.l + (i / 4) * pw;
+        const gy = pad.t + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(((i / 4) * maxT).toFixed(1), gx, pad.t + ph + 14);
+        ctx.textAlign = 'right';
+        ctx.fillText((maxW - (i / 4) * (maxW - minW)).toFixed(1), pad.l - 6, gy + 3);
+      }
+
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Time (s)', pad.l + pw / 2, H - 6);
+      ctx.save();
+      ctx.translate(13, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Speed (rad/s)', 0, 0);
+      ctx.restore();
+
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, sy(refW));
+      ctx.lineTo(pad.l + pw, sy(refW));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const plotLine = (arr, color, lw) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        let started = false;
+        const step = Math.max(1, Math.floor(Nu / 300));
+        for (let i = 0; i < Nu; i += step) {
+          if (isNaN(arr[i])) continue;
+          const px = sx(stu.t[i]), py = sy(arr[i]);
+          if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+      plotLine(stu.wR, '#2563eb', 2.4);
+      plotLine(stu.wL, '#f59e0b', 1.8);
+    }
+
+    // =========================================================================
+    // COMPLETION CERTIFICATE TAB & CANVAS GENERATOR
+    // =========================================================================
+    function renderCertificateTab() {
+      const name = document.getElementById('studentName').value.trim();
+      const sid = document.getElementById('studentId').value.trim();
+      const missingInfo = !name || !sid;
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">All 3 Parts Verified • Competency Passed</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Competency Completion Certificate</h2>
+          </div>
+          <button type="button" onclick="downloadCertificate()" ${missingInfo ? 'disabled' : ''}
+            class="px-5 py-2.5 rounded-lg font-semibold text-sm flex items-center gap-2 shadow transition ${missingInfo ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Certificate (.PNG)
+          </button>
+        </div>
+
+        ${missingInfo ? `
+          <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm">
+            <strong>Action Required:</strong> Please enter both your <strong>Student Name</strong> and <strong>Alpha</strong> in the top header bar to generate and download your official certificate.
+          </div>
+        ` : ''}
+
+        <div class="mt-5 flex justify-center bg-slate-100 p-3 sm:p-5 rounded-xl border border-slate-200 overflow-x-auto">
+          <canvas id="certCanvas" width="900" height="560" class="w-full max-w-[900px] h-auto rounded-lg shadow-lg bg-white"></canvas>
+        </div>
+      `;
+    }
+
+    function computeHash(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return ('00000000' + (h >>> 0).toString(16).toUpperCase()).slice(-8);
+    }
+
+    function renderCertificateCanvas() {
+      const canvas = document.getElementById('certCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const name = document.getElementById('studentName').value.trim() || '— ENTER STUDENT NAME —';
+      const sid = document.getElementById('studentId').value.trim() || '— ENTER ALPHA —';
+      const ts = (appState.completedAt || new Date()).toLocaleString();
+      const m1 = appState.uploads[2]?.metrics;
+      const m2 = appState.uploads[3]?.metrics;
+      const hash = computeHash(`EW306-L2|${name}|${sid}|${ts}|EULER18|${m1?.maxPosErr?.toFixed(4)}|${m2?.maxPosErr?.toFixed(4)}`);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#0f2537';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+
+      ctx.strokeStyle = '#d4a017';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
+
+      ctx.fillStyle = '#0f2537';
+      ctx.fillRect(28, 28, W - 56, 102);
+
+      ctx.fillStyle = '#d4a017';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('EW306 — CONTROL SYSTEMS ENGINEERING', 54, 62);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.fillText('Lab #2: DDV Simulation — Competency Certificate', 54, 98);
+
+      ctx.fillStyle = '#d4a017';
+      ctx.fillRect(28, 130, W - 56, 4);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(54, 152, W - 108, 72);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(54, 152, W - 108, 72);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText('STUDENT NAME', 72, 174);
+      ctx.fillText('ALPHA', 360, 174);
+      ctx.fillText('COMPLETION TIMESTAMP', 590, 174);
+
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 17px Inter, sans-serif';
+      ctx.fillText(name, 72, 202);
+      ctx.fillText(sid, 360, 202);
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText(ts, 590, 202);
+
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText('COMPETENCY VERIFICATION SUMMARY', 54, 258);
+
+      const rows = [
+        {
+          title: 'Part 1: Euler Integration Table (k = 1–3, 3×6 CSV)',
+          detail: `x₀ = 0, y₀ = 0, ψ₀ = ψ*  |  T_samp = ${LAB2_CONFIG.tsamp.toFixed(6)} s  |  18 / 18 Entries Verified`
+        },
+        {
+          title: 'Part 2 (Case 1): Initial Condition x₀ = 0, y₀ = 0, ψ₀ = ψ*',
+          detail: m1 ? `Max Pos Err: ${m1.maxPosErr.toFixed(4)} m  |  Max ω Err: ${Math.max(m1.maxWRErr, m1.maxWLErr).toFixed(4)} rad/s` : ''
+        },
+        {
+          title: 'Part 3 (Case 2): Initial Condition x₀ = 0, y₀ = 1, ψ₀ = ψ*',
+          detail: m2 ? `Max Pos Err: ${m2.maxPosErr.toFixed(4)} m  |  Max ω Err: ${Math.max(m2.maxWRErr, m2.maxWLErr).toFixed(4)} rad/s` : ''
+        }
+      ];
+
+      rows.forEach((row, idx) => {
+        const y = 278 + idx * 62;
+        ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#ffffff';
+        ctx.fillRect(54, y, W - 108, 54);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeRect(54, y, W - 108, 54);
+
+        ctx.fillStyle = '#0f2537';
+        ctx.font = 'bold 14px Inter, sans-serif';
+        ctx.fillText(row.title, 70, y + 23);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '12px monospace';
+        ctx.fillText(row.detail, 70, y + 43);
+
+        ctx.fillStyle = '#059669';
+        ctx.font = 'bold 15px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('PASSED ✓', W - 70, y + 33);
+        ctx.textAlign = 'left';
+      });
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 12px monospace';
+      ctx.fillText(`Verification Hash: EW306-L2-${hash}`, 54, 514);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText('STATUS: COMPETENCY VERIFIED', W - 54, 514);
+    }
+
+    function downloadCertificate() {
+      const name = document.getElementById('studentName').value.trim();
+      const sid = document.getElementById('studentId').value.trim();
+      if (!name || !sid) return;
+      renderCertificateCanvas();
+      const canvas = document.getElementById('certCanvas');
+      const link = document.createElement('a');
+      const safeId = sid.replace(/[^a-zA-Z0-9_-]/g, '_');
+      link.download = `EW306_Lab2_Competency_${safeId}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('studentName').addEventListener('input', () => {
+      if (appState.activeTab === 4) renderMain();
+    });
+    document.getElementById('studentId').addEventListener('input', () => {
+      if (appState.activeTab === 4) renderMain();
+    });
+
+    const modal = document.getElementById('confirmModal');
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      const hasData = appState.uploads[1] || appState.uploads[2] || appState.uploads[3];
+      if (hasData) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      appState.status = { 1: 'pending', 2: 'pending', 3: 'pending' };
+      appState.uploads = { 1: null, 2: null, 3: null };
+      appState.completedAt = null;
+      appState.activeTab = 1;
+      renderSidebar();
+      renderMain();
+    });
+
+    window.addEventListener('resize', () => {
+      if (appState.activeTab === 2 || appState.activeTab === 3) {
+        drawComparisonPlots(appState.activeTab);
+      }
+    });
+
+    // Boot application
+    renderSidebar();
+    renderMain();
+  </script>
+</body>
+</html>

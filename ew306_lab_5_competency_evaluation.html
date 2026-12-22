@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EW306 Lab #5: Estimating Speed from Position — Competency Evaluation</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & STIX Two Text Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#091824',
+              900: '#0f2537',
+              800: '#173752',
+              700: '#1f496d',
+            },
+            gold: {
+              500: '#d4a017',
+              600: '#b8860b',
+              100: '#fdf6e3',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            math: ['"STIX Two Text"', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .math-var {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: italic;
+    }
+    .math-rm {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: normal;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .dropzone-active {
+      border-color: #d4a017 !important;
+      background-color: #fdf6e3 !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Top Academic Header (Matches Labs 1–4) -->
+  <header class="bg-navy-900 text-white shadow-lg border-b-4 border-gold-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-xs font-bold tracking-wider uppercase bg-gold-500 text-navy-950 rounded">EW306</span>
+            <span class="text-xs text-slate-300 uppercase tracking-wider font-medium">80% Competency Deliverable</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight mt-1">
+            EW306 Lab #5: Estimating Speed from Position — Competency Evaluation
+          </h1>
+        </div>
+
+        <!-- Student Info & Reset Controls -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-col">
+            <label for="studentName" class="text-[11px] uppercase tracking-wider text-slate-300 font-medium mb-0.5">Student Name</label>
+            <input id="studentName" type="text" placeholder="e.g., Jane Doe"
+              class="px-3 py-1.5 text-sm rounded-lg bg-navy-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-500 w-44 sm:w-48" />
+          </div>
+          <div class="flex flex-col">
+            <label for="studentId" class="text-[11px] uppercase tracking-wider text-slate-300 font-medium mb-0.5">Alpha</label>
+            <input id="studentId" type="text" placeholder="e.g., 281234"
+              class="px-3 py-1.5 text-sm rounded-lg bg-navy-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-500 w-36 sm:w-40" />
+          </div>
+          <div class="flex flex-col justify-end pt-4">
+            <button id="resetBtn" type="button"
+              class="px-3.5 py-1.5 text-sm font-semibold rounded-lg bg-slate-700 hover:bg-slate-600 text-white border border-slate-500 transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Reset All
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+
+    <!-- Left Sidebar / Stepper -->
+    <aside class="w-full lg:w-72 shrink-0 flex flex-col gap-4">
+      <!-- Progress Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Overall Progress</span>
+          <span id="progressText" class="text-sm font-bold text-navy-900">0 / 3 Passed</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="progressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+          Complete all 3 sequential checkpoints for <span class="math-var font-semibold text-navy-900">ω<sub>c</sub> = 300 rad/s</span> to unlock your downloadable Competency Completion Certificate.
+        </p>
+      </div>
+
+      <!-- Navigation -->
+      <nav id="taskNav" class="bg-white rounded-xl shadow-sm border border-slate-200 p-2 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible">
+        <!-- Populated dynamically -->
+      </nav>
+
+      <!-- Reference Specs Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 text-xs text-slate-600 space-y-1.5">
+        <div class="font-bold uppercase tracking-wider text-navy-900 text-[11px] mb-2">Lab #5 Reference Specs</div>
+        <div class="flex justify-between"><span>Cutoff (<span class="math-var">ω<sub>c</sub></span>):</span><span class="font-mono font-semibold text-navy-900">300 rad/s</span></div>
+        <div class="flex justify-between"><span>1st-Order LPF:</span><span class="math-var font-semibold text-navy-900">ω<sub>c</sub> / (s + ω<sub>c</sub>)</span></div>
+        <div class="flex justify-between"><span>2nd-Order LPF:</span><span class="math-var font-semibold text-navy-900">ω<sub>c</sub>² / (s + ω<sub>c</sub>)²</span></div>
+        <div class="flex justify-between"><span>Steady-State:</span><span class="font-mono font-semibold text-navy-900">Last 1.0 s</span></div>
+        <div class="flex justify-between"><span>Settling Band:</span><span class="font-mono font-semibold text-navy-900">±2% of Δy<sub>f</sub></span></div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0">
+      <div id="mainContainer" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <!-- Populated dynamically -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-navy-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border border-gold-500/60">
+    <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (No native alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-navy-900">Reset All Progress?</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-5">
+        This will clear all entered values and CSV uploads across Parts 1–3 and reset your progress back to <strong>Pending</strong>.
+      </p>
+      <div class="flex justify-end gap-3">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Cancel</button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition">Yes, Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================================
+    // LAB 5 CONFIGURATION & EXACT CONTINUOUS-TIME FOH LSIM ENGINE
+    // =========================================================================
+    const LAB5 = {
+      wc: 300.0 // Task 3(a) cutoff frequency (rad/s)
+    };
+
+    /**
+     * Exact continuous-time simulation of 1st- and 2nd-order LPFs:
+     *   H1(s) = wc / (s + wc)
+     *   H2(s) = wc^2 / (s + wc)^2
+     * Supports both 'zoh' (Zero-Order Hold) and 'foh' (First-Order Hold)
+     * because MATLAB's lsim(H, u, time) automatically chooses between ZOH
+     * (for noisy/non-smooth inputs) and FOH (for smooth inputs).
+     */
+    function simulateLPFs(t, u, wc, method = 'zoh') {
+      const N = t.length;
+      const yf1 = new Float64Array(N);
+      const yf2 = new Float64Array(N);
+      const useFOH = (method === 'foh');
+
+      let x1 = 0.0; // State of H1 (also 1st cascaded stage of H2)
+      let x2 = 0.0; // Output state of H2
+      yf1[0] = 0.0;
+      yf2[0] = 0.0;
+
+      for (let k = 0; k < N - 1; k++) {
+        const dt = t[k + 1] - t[k];
+        if (dt <= 0) {
+          yf1[k + 1] = x1;
+          yf2[k + 1] = x2;
+          continue;
+        }
+        const a = wc * dt;
+        const ea = Math.exp(-a);
+        const u0 = u[k];
+        const du = useFOH ? (u[k + 1] - u[k]) : 0.0;
+
+        // Exact update for 1st-order LPF: x1' + wc*x1 = wc*(u0 + du*(tau/dt))
+        const phi1 = (a > 1e-7) ? (1.0 - ea) / a : (1.0 - 0.5 * a + (a * a) / 6.0);
+        const x1_next = ea * x1 + (1.0 - ea) * u0 + (1.0 - phi1) * du;
+
+        // Exact update for 2nd-order LPF: x2' + wc*x2 = wc*x1(tau)
+        const s2 = 1.0 - (1.0 + a) * ea;
+        const r2 = (a > 1e-6) ? (1.0 - 2.0 * phi1 + ea) : ((a * a) / 6.0 - (a * a * a) / 12.0);
+        const x2_next = ea * (x2 + a * x1) + s2 * u0 + r2 * du;
+
+        x1 = x1_next;
+        x2 = x2_next;
+        yf1[k + 1] = x1;
+        yf2[k + 1] = x2;
+      }
+
+      return { yf1, yf2 };
+    }
+
+    /**
+     * Exact replica of compute_lpf_metrics.m for steady-state statistics
+     * and both settling time estimation methods (Task 5b–5c).
+     * Supports both time-based (time >= time(end) - 1) and index-based
+     * (end - round(1/Tsamp) : end) 1-second steady-state windows.
+     */
+    function computeLPFMetrics(t, yf, useIndexWindow = false) {
+      const N = t.length;
+      const tEnd = t[N - 1];
+      let startIdx = 0;
+
+      if (useIndexWindow) {
+        const tsamp = (tEnd - t[0]) / Math.max(1, N - 1);
+        startIdx = Math.max(0, N - 1 - Math.round(1.0 / tsamp));
+      } else {
+        for (let k = 0; k < N; k++) {
+          if (t[k] >= tEnd - 1.0 - 1e-12) {
+            startIdx = k;
+            break;
+          }
+        }
+      }
+
+      const nSS = N - startIdx;
+      let sum = 0;
+      let yfMax = -Infinity;
+      let yfMin = Infinity;
+
+      for (let k = startIdx; k < N; k++) {
+        const v = yf[k];
+        sum += v;
+        if (v > yfMax) yfMax = v;
+        if (v < yfMin) yfMin = v;
+      }
+      const mu = sum / nSS;
+
+      let sumSq = 0;
+      for (let k = startIdx; k < N; k++) {
+        const d = yf[k] - mu;
+        sumSq += d * d;
+      }
+      const sigma = Math.sqrt(sumSq / Math.max(1, nSS - 1)); // MATLAB std() uses N-1
+
+      // Task 5(c)(i): First time inside steady-state noise band (yf < max & yf > min)
+      let ts_noise = NaN;
+      let ts_noise_last = NaN;
+      for (let k = 0; k < N; k++) {
+        if (yf[k] < yfMax && yf[k] > yfMin) {
+          if (isNaN(ts_noise)) ts_noise = t[k];
+          ts_noise_last = t[k];
+        }
+      }
+
+      // Task 5(c)(ii): Last time outside +/- 2% band around mu_ss
+      const Df = yf[0] - mu;
+      const b1 = yf[0] - 0.98 * Df;
+      const b2 = yf[0] - 1.02 * Df;
+      const hi = Math.max(b1, b2);
+      const lo = Math.min(b1, b2);
+
+      let ts_mean = 0.0;
+      let ts_mean_first = NaN;
+      for (let k = 0; k < N; k++) {
+        if (yf[k] > hi || yf[k] < lo) {
+          if (isNaN(ts_mean_first)) ts_mean_first = t[k];
+          ts_mean = t[k];
+        }
+      }
+
+      const ts_est = Math.min(isNaN(ts_noise) ? Infinity : ts_noise, ts_mean);
+
+      return { mu, sigma, yfMax, yfMin, ts_noise, ts_mean, ts_est, ts_noise_last, ts_mean_first };
+    }
+
+    function isCloseVal(studentVal, exactVal, relTol = 0.025, absTol = 0.015) {
+      if (isNaN(studentVal) || isNaN(exactVal)) return false;
+      return Math.abs(studentVal - exactVal) <= Math.max(absTol, relTol * Math.abs(exactVal));
+    }
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const TABS_META = [
+      { id: 1, short: 'Part 1', title: 'Sampling & Nyquist', subtitle: 'Task 2(b–c) • T_samp & ω_Nyquist' },
+      { id: 2, short: 'Part 2', title: 'Filtered Responses', subtitle: 'Task 4 • ω_c = 300 rad/s CSV' },
+      { id: 3, short: 'Part 3', title: 'Settling Parameters', subtitle: 'Task 5(b–c) • 1st & 2nd Order' },
+      { id: 4, short: 'Certificate', title: 'Completion Certificate', subtitle: 'Download .PNG Proof' }
+    ];
+
+    function createEmptyFilterInputs() {
+      return { mu: '', sigma: '', ymax: '', ymin: '', ts_noise: '', ts_mean: '' };
+    }
+
+    function createInitialState() {
+      return {
+        activeTab: 1,
+        status: { 1: 'pending', 2: 'pending', 3: 'pending' },
+        part1: {
+          tsamp: '',
+          wNyq: '',
+          verified: null, // { tsamp, wNyq }
+          feedback: null
+        },
+        part2: {
+          upload: null // { fileName, data, metrics, messages, passed }
+        },
+        part3: {
+          f1: createEmptyFilterInputs(),
+          f2: createEmptyFilterInputs(),
+          verified: null,
+          feedback: null
+        },
+        completedAt: null
+      };
+    }
+
+    let appState = createInitialState();
+
+    function allPartsPassed() {
+      return [1, 2, 3].every(id => appState.status[id] === 'passed');
+    }
+
+    function countPassed() {
+      return [1, 2, 3].filter(id => appState.status[id] === 'passed').length;
+    }
+
+    function updateCompletionTimestamp() {
+      if (allPartsPassed() && !appState.completedAt) {
+        appState.completedAt = new Date();
+      } else if (!allPartsPassed()) {
+        appState.completedAt = null;
+      }
+    }
+
+    // =========================================================================
+    // PART 1 VALIDATION: TSAMP & NYQUIST FREQUENCY (TASK 2b–2c)
+    // =========================================================================
+    function validatePart1() {
+      const tsamp = parseFloat(appState.part1.tsamp);
+      const wNyq = parseFloat(appState.part1.wNyq);
+      const messages = [];
+      let tsampOk = true;
+      let wNyqOk = true;
+
+      if (isNaN(tsamp) || tsamp <= 0 || tsamp >= 1.0) {
+        tsampOk = false;
+        messages.push('T_samp: Enter a valid positive sample period in seconds (computed via mean(diff(time))).');
+      }
+
+      if (isNaN(wNyq) || wNyq <= 0) {
+        wNyqOk = false;
+        messages.push('ω_Nyquist: Enter a valid positive Nyquist frequency in rad/s.');
+      }
+
+      if (tsampOk && wNyqOk) {
+        const expectedWNyq = Math.PI / tsamp;       // rad/s
+        const fNyqHz = 1.0 / (2.0 * tsamp);         // Hz
+        const wSampRad = (2.0 * Math.PI) / tsamp;   // Sampling freq (rad/s)
+
+        if (!isCloseVal(wNyq, expectedWNyq, 0.02, 0.5)) {
+          wNyqOk = false;
+          if (isCloseVal(wNyq, fNyqHz, 0.03, 0.5)) {
+            messages.push('ω_Nyquist: It looks like you entered the Nyquist frequency in Hz (1 / (2·T_samp)). Multiply by 2π to convert to rad/s (ω_Nyquist = π / T_samp).');
+          } else if (isCloseVal(wNyq, wSampRad, 0.03, 1.0)) {
+            messages.push('ω_Nyquist: It looks like you entered the sampling frequency ω_s = 2π / T_samp instead of the Nyquist frequency ω_Nyquist = ω_s / 2 = π / T_samp.');
+          } else {
+            messages.push('ω_Nyquist: Does not match π / T_samp (in rad/s) for your entered sample period.');
+          }
+        } else if (expectedWNyq <= LAB5.wc) {
+          tsampOk = false;
+          wNyqOk = false;
+          messages.push(`Your Nyquist frequency (${expectedWNyq.toFixed(2)} rad/s) must be greater than the cutoff frequency ω_c = ${LAB5.wc} rad/s (Task 3a). Check your mean(diff(time)) computation.`);
+        }
+      }
+
+      const passed = tsampOk && wNyqOk;
+      appState.part1.feedback = { passed, fields: { tsamp: tsampOk, wNyq: wNyqOk }, messages };
+      appState.status[1] = passed ? 'passed' : 'try_again';
+
+      if (passed) {
+        const prevTsamp = appState.part1.verified?.tsamp;
+        appState.part1.verified = { tsamp, wNyq };
+        // If tsamp changed significantly, reset downstream Parts 2 & 3
+        if (prevTsamp && !isCloseVal(tsamp, prevTsamp, 0.01, 1e-6)) {
+          appState.part2.upload = null;
+          appState.status[2] = 'pending';
+          appState.part3.verified = null;
+          appState.part3.feedback = null;
+          appState.status[3] = 'pending';
+        }
+      }
+
+      updateCompletionTimestamp();
+      renderSidebar();
+      renderMain();
+    }
+
+    // =========================================================================
+    // PART 2 VALIDATION: TASK 4 FILTERED RESPONSES CSV (ω_c = 300 rad/s)
+    // =========================================================================
+    function parseNumericCSV(text) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const rows = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const parts = line.includes(',') ? line.split(',') : line.split(/[\s;]+/);
+        if (rows.length === 0 && parts.some(p => isNaN(Number(p.trim())) && p.trim().toLowerCase() !== 'nan')) {
+          continue;
+        }
+        const nums = parts.map(p => {
+          const s = p.trim();
+          if (s === '' || s.toLowerCase() === 'nan') return NaN;
+          return Number(s);
+        });
+        if (nums.length > 0) rows.push(nums);
+      }
+      return rows;
+    }
+
+    function evaluatePart2CSV(fileName, text) {
+      const rows = parseNumericCSV(text);
+      if (rows.length === 0) {
+        appState.part2.upload = {
+          fileName, data: null, metrics: null, passed: false,
+          messages: ['No numeric data rows found. Make sure your file is a valid CSV exported from MATLAB.']
+        };
+        appState.status[2] = 'try_again';
+        updateCompletionTimestamp();
+        renderSidebar();
+        renderMain();
+        return;
+      }
+
+      const numCols = rows[0].length;
+      if (numCols !== 4) {
+        appState.part2.upload = {
+          fileName, data: null, metrics: null, passed: false,
+          messages: [`Expected 4 columns [time, rate_euler, yf_1st, yf_2nd], but detected ${numCols} columns.`]
+        };
+        appState.status[2] = 'try_again';
+        updateCompletionTimestamp();
+        renderSidebar();
+        renderMain();
+        return;
+      }
+
+      const N = rows.length;
+      if (N < 50) {
+        appState.part2.upload = {
+          fileName, data: null, metrics: null, passed: false,
+          messages: [`Too few samples (${N} rows). Export the full simulation vectors as column vectors.`]
+        };
+        appState.status[2] = 'try_again';
+        updateCompletionTimestamp();
+        renderSidebar();
+        renderMain();
+        return;
+      }
+
+      const t = new Float64Array(N);
+      const rate = new Float64Array(N);
+      const yf1 = new Float64Array(N);
+      const yf2 = new Float64Array(N);
+      let hasNaN = false;
+
+      for (let i = 0; i < N; i++) {
+        if (rows[i].length !== 4 || rows[i].some(v => isNaN(v) || !isFinite(v))) {
+          hasNaN = true;
+          break;
+        }
+        t[i] = rows[i][0];
+        rate[i] = rows[i][1];
+        yf1[i] = rows[i][2];
+        yf2[i] = rows[i][3];
+      }
+
+      if (hasNaN) {
+        appState.part2.upload = {
+          fileName, data: null, metrics: null, passed: false,
+          messages: ['Your CSV contains NaN or non-numeric entries. Check your MATLAB vectors before exporting.']
+        };
+        appState.status[2] = 'try_again';
+        updateCompletionTimestamp();
+        renderSidebar();
+        renderMain();
+        return;
+      }
+
+      // Compute mean(diff(time)) from uploaded CSV and cross-check Part 1 tsamp
+      let sumDt = 0;
+      let nonIncreasing = false;
+      for (let i = 1; i < N; i++) {
+        const dt = t[i] - t[i - 1];
+        if (dt <= 0) nonIncreasing = true;
+        sumDt += dt;
+      }
+      const csvTsamp = sumDt / (N - 1);
+      const duration = t[N - 1] - t[0];
+
+      const messages = [];
+      if (nonIncreasing || duration <= 1.0) {
+        messages.push(`Column 1 (time) must be a strictly increasing time vector spanning more than 1 second (detected duration: ${duration.toFixed(3)} s).`);
+      }
+
+      const p1Tsamp = appState.part1.verified.tsamp;
+      const tsampMatch = isCloseVal(csvTsamp, p1Tsamp, 0.02, 1e-5);
+      if (!tsampMatch) {
+        messages.push(`Sample period mismatch: your CSV time vector has mean(diff(time)) = ${csvTsamp.toPrecision(4)} s, which does not match your Part 1 T_samp = ${p1Tsamp} s. Update Part 1 if needed.`);
+      }
+
+      // Evaluate both ZOH and FOH lsim references (MATLAB auto-selects ZOH for noisy signals)
+      const evalAgainstRef = (refObj) => {
+        let m1 = 0, m2 = 0, s1 = 0, s2 = 0, sw12 = 0, sw21 = 0, scale = 1.0;
+        for (let i = 0; i < N; i++) {
+          scale = Math.max(scale, Math.abs(rate[i]));
+          const e1 = Math.abs(yf1[i] - refObj.yf1[i]);
+          const e2 = Math.abs(yf2[i] - refObj.yf2[i]);
+          if (e1 > m1) m1 = e1;
+          if (e2 > m2) m2 = e2;
+          s1 += e1 * e1;
+          s2 += e2 * e2;
+          sw12 = Math.max(sw12, Math.abs(yf1[i] - refObj.yf2[i]));
+          sw21 = Math.max(sw21, Math.abs(yf2[i] - refObj.yf1[i]));
+        }
+        return {
+          ref: refObj,
+          maxErr1: m1,
+          maxErr2: m2,
+          rmse1: Math.sqrt(s1 / N),
+          rmse2: Math.sqrt(s2 / N),
+          maxSwap12: sw12,
+          maxSwap21: sw21,
+          rateScale: scale
+        };
+      };
+
+      const resZOH = evalAgainstRef(simulateLPFs(t, rate, LAB5.wc, 'zoh'));
+      const resFOH = evalAgainstRef(simulateLPFs(t, rate, LAB5.wc, 'foh'));
+      const best = (resZOH.rmse1 + resZOH.rmse2 <= resFOH.rmse1 + resFOH.rmse2) ? resZOH : resFOH;
+
+      const { ref, maxErr1, maxErr2, rmse1, rmse2, maxSwap12, maxSwap21, rateScale } = best;
+      const tolMax = Math.max(0.5, 0.015 * rateScale);
+      const tolRmse = Math.max(0.15, 0.005 * rateScale);
+
+      const f1Ok = maxErr1 <= tolMax && rmse1 <= tolRmse;
+      const f2Ok = maxErr2 <= tolMax && rmse2 <= tolRmse;
+
+      if (!f1Ok || !f2Ok) {
+        if (maxSwap12 <= tolMax && maxSwap21 <= tolMax) {
+          messages.push('Columns 3 and 4 appear to be swapped (2nd-order LPF is in Column 3 and 1st-order LPF is in Column 4).');
+        } else {
+          // Compute steady-state variability to diagnose wrong wc (post-loop export) vs. wrong Column 2
+          const half = Math.floor(N / 2);
+          const segStd = (arr) => {
+            let m = 0;
+            for (let i = half; i < N; i++) m += arr[i];
+            m /= (N - half);
+            let s2 = 0;
+            for (let i = half; i < N; i++) { const d = arr[i] - m; s2 += d * d; }
+            return Math.sqrt(s2 / Math.max(1, N - half - 1));
+          };
+          const stdRate = segStd(rate);
+          const stdYf1  = segStd(yf1);
+          const stdRef1 = segStd(ref.yf1);
+
+          if (stdRef1 > 1e-3 && stdYf1 < 0.55 * stdRef1) {
+            messages.push('Your uploaded LPF responses are much smoother than expected for ω_c = 300 rad/s. If you ran writematrix after a loop over multiple cutoff frequencies (Task 6), your workspace variables hold the last (smallest) ω_c instead of 300 rad/s — export when wc == 300.');
+          } else if (stdYf1 > 1e-3 && stdRate < 0.55 * stdYf1) {
+            messages.push('Column 2 is much smoother than Columns 3–4. Make sure Column 2 is the noisy Euler-approximated range rate (the exact vector passed into lsim), not the true range rate.');
+          }
+
+          if (!f1Ok) {
+            messages.push(`1st-Order LPF response (Column 3) deviates from lsim(wc/(s+wc), rate, time) at ω_c = 300 rad/s (RMSE: ${rmse1.toFixed(3)} m/s, max error: ${maxErr1.toFixed(3)} m/s). Check H1 = wc/(s + wc) and ensure you filtered the Euler range rate.`);
+          }
+          if (!f2Ok) {
+            messages.push(`2nd-Order LPF response (Column 4) deviates from lsim(wc^2/(s+wc)^2, rate, time) at ω_c = 300 rad/s (RMSE: ${rmse2.toFixed(3)} m/s, max error: ${maxErr2.toFixed(3)} m/s). Check H2 = wc^2/(s + wc)^2 (make sure the numerator is wc^2, not 1 or wc).`);
+          }
+        }
+      }
+
+      const passed = !nonIncreasing && duration > 1.0 && tsampMatch && f1Ok && f2Ok;
+
+      appState.part2.upload = {
+        fileName,
+        data: { N, t, rate, yf1, yf2 },
+        metrics: { N, csvTsamp, tsampMatch, rmse1, maxErr1, f1Ok, rmse2, maxErr2, f2Ok },
+        messages,
+        passed
+      };
+      appState.status[2] = passed ? 'passed' : 'try_again';
+
+      // Reset Part 3 when Part 2 CSV is updated
+      appState.part3.verified = null;
+      appState.part3.feedback = null;
+      appState.status[3] = 'pending';
+
+      updateCompletionTimestamp();
+      renderSidebar();
+      renderMain();
+    }
+
+    // =========================================================================
+    // PART 3 VALIDATION: STEADY-STATE & SETTLING TIME PARAMETERS (TASK 5b–5c)
+    // =========================================================================
+    function validatePart3() {
+      const data = appState.part2.upload.data;
+      const dt = appState.part2.upload.metrics.csvTsamp;
+
+      // Compute exact metrics for both time-window and index-window conventions
+      const ref1A = computeLPFMetrics(data.t, data.yf1, false);
+      const ref1B = computeLPFMetrics(data.t, data.yf1, true);
+      const ref2A = computeLPFMetrics(data.t, data.yf2, false);
+      const ref2B = computeLPFMetrics(data.t, data.yf2, true);
+
+      const checkFilter = (tag, inp, rA, rB) => {
+        const vals = {
+          mu: parseFloat(inp.mu),
+          sigma: parseFloat(inp.sigma),
+          ymax: parseFloat(inp.ymax),
+          ymin: parseFloat(inp.ymin),
+          ts_noise: parseFloat(inp.ts_noise),
+          ts_mean: parseFloat(inp.ts_mean)
+        };
+
+        const fields = {};
+        const msgs = [];
+
+        // mu_ss
+        fields.mu = isCloseVal(vals.mu, rA.mu, 0.02, 0.1) || isCloseVal(vals.mu, rB.mu, 0.02, 0.1);
+        if (!fields.mu) {
+          msgs.push(`${tag} — μ_ss: Does not match the mean of the last 1 second of the filtered response.`);
+        }
+
+        // sigma_ss
+        fields.sigma = isCloseVal(vals.sigma, rA.sigma, 0.03, 0.05) || isCloseVal(vals.sigma, rB.sigma, 0.03, 0.05);
+        if (!fields.sigma) {
+          msgs.push(`${tag} — σ_ss: Does not match the standard deviation of the last 1 second of the filtered response.`);
+        }
+
+        // yf-ss,max
+        fields.ymax = isCloseVal(vals.ymax, rA.yfMax, 0.02, 0.1) || isCloseVal(vals.ymax, rB.yfMax, 0.02, 0.1);
+        if (!fields.ymax) {
+          if (isCloseVal(vals.ymax, rA.yfMin, 0.02, 0.1)) {
+            msgs.push(`${tag} — y_(f-ss,max): Looks swapped with y_(f-ss,min). Remember that for negative speeds, max() is the less-negative value.`);
+          } else {
+            msgs.push(`${tag} — y_(f-ss,max): Does not match max() over the last 1 second.`);
+          }
+        }
+
+        // yf-ss,min
+        fields.ymin = isCloseVal(vals.ymin, rA.yfMin, 0.02, 0.1) || isCloseVal(vals.ymin, rB.yfMin, 0.02, 0.1);
+        if (!fields.ymin) {
+          if (isCloseVal(vals.ymin, rA.yfMax, 0.02, 0.1)) {
+            msgs.push(`${tag} — y_(f-ss,min): Looks swapped with y_(f-ss,max). Remember that for negative speeds, min() is the more-negative value.`);
+          } else {
+            msgs.push(`${tag} — y_(f-ss,min): Does not match min() over the last 1 second.`);
+          }
+        }
+
+        // t_(s,noise)
+        const timeTol = Math.max(2.5 * dt, 0.005);
+        fields.ts_noise = isCloseVal(vals.ts_noise, rA.ts_noise, 0.03, timeTol) || isCloseVal(vals.ts_noise, rB.ts_noise, 0.03, timeTol);
+        if (!fields.ts_noise) {
+          if (isCloseVal(vals.ts_noise, rA.ts_noise_last, 0.03, timeTol)) {
+            msgs.push(`${tag} — t_(s,noise): Did you use 'last' instead of 'first' in find(..., 1, 'first')?`);
+          } else {
+            msgs.push(`${tag} — t_(s,noise): Does not match the first time the filtered response is between y_(f-ss,min) and y_(f-ss,max).`);
+          }
+        }
+
+        // t_(s,mean)
+        fields.ts_mean = isCloseVal(vals.ts_mean, rA.ts_mean, 0.03, timeTol) || isCloseVal(vals.ts_mean, rB.ts_mean, 0.03, timeTol);
+        if (!fields.ts_mean) {
+          if (isCloseVal(vals.ts_mean, rA.ts_mean_first, 0.03, timeTol) && !isCloseVal(rA.ts_mean, rA.ts_mean_first, 0.03, timeTol)) {
+            msgs.push(`${tag} — t_(s,mean): Did you use 'first' instead of 'last' in find(..., 1, 'last')?`);
+          } else if (vals.ts_mean === 0 && rA.ts_mean > 0.02) {
+            msgs.push(`${tag} — t_(s,mean): Got 0 — check that your out-of-band check uses OR (|) rather than AND (&).`);
+          } else {
+            msgs.push(`${tag} — t_(s,mean): Does not match the last time the filtered response is outside the ±2% steady-state settling band.`);
+          }
+        }
+
+        const allOk = Object.values(fields).every(Boolean);
+        return { allOk, fields, msgs, vals };
+      };
+
+      const res1 = checkFilter('1st-Order LPF', appState.part3.f1, ref1A, ref1B);
+      const res2 = checkFilter('2nd-Order LPF', appState.part3.f2, ref2A, ref2B);
+
+      const passed = res1.allOk && res2.allOk;
+      const messages = [...res1.msgs, ...res2.msgs];
+
+      appState.part3.feedback = { passed, f1: res1.fields, f2: res2.fields, messages };
+      appState.status[3] = passed ? 'passed' : 'try_again';
+
+      if (passed) {
+        appState.part3.verified = {
+          f1: { ...res1.vals, ts_est: Math.min(res1.vals.ts_noise, res1.vals.ts_mean) },
+          f2: { ...res2.vals, ts_est: Math.min(res2.vals.ts_noise, res2.vals.ts_mean) }
+        };
+      }
+
+      updateCompletionTimestamp();
+      renderSidebar();
+      renderMain();
+    }
+
+    // =========================================================================
+    // CLIPBOARD, TOAST & NAVIGATION
+    // =========================================================================
+    function copyMATLABCommand(cmd) {
+      const ta = document.createElement('textarea');
+      ta.value = cmd;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('MATLAB export command copied!');
+      } catch (err) {
+        showToast('Please select and copy the command manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function isTabLocked(tabId) {
+      if (tabId === 1) return false;
+      if (tabId === 2) return appState.status[1] !== 'passed';
+      if (tabId === 3) return appState.status[2] !== 'passed';
+      if (tabId === 4) return !allPartsPassed();
+      return false;
+    }
+
+    function selectTab(tabId) {
+      if (isTabLocked(tabId)) return;
+      appState.activeTab = tabId;
+      renderSidebar();
+      renderMain();
+    }
+
+    function renderSidebar() {
+      const passedCount = countPassed();
+      document.getElementById('progressText').textContent = `${passedCount} / 3 Passed`;
+      document.getElementById('progressBar').style.width = `${(passedCount / 3) * 100}%`;
+
+      const nav = document.getElementById('taskNav');
+      nav.innerHTML = TABS_META.map(t => {
+        const isActive = appState.activeTab === t.id;
+        const locked = isTabLocked(t.id);
+        const isCert = t.id === 4;
+
+        let badge = '';
+        if (isCert) {
+          badge = !locked
+            ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-gold-500 text-navy-950">Ready</span>'
+            : '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-slate-200 text-slate-500">Locked</span>';
+        } else if (locked) {
+          badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-slate-200 text-slate-500">Locked</span>';
+        } else {
+          const st = appState.status[t.id];
+          if (st === 'passed') {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-emerald-700">Passed</span>';
+          } else if (st === 'try_again') {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-red-100 text-red-700">Retry</span>';
+          } else {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-slate-100 text-slate-500">Pending</span>';
+          }
+        }
+
+        const baseClasses = isActive
+          ? 'bg-navy-900 text-white shadow-sm'
+          : locked
+            ? 'bg-slate-50 text-slate-400 cursor-not-allowed opacity-70'
+            : 'hover:bg-slate-100 text-slate-700';
+
+        return `
+          <button type="button"
+            onclick="${locked ? '' : `selectTab(${t.id})`}"
+            ${locked ? 'disabled' : ''}
+            class="text-left px-3 py-2.5 rounded-lg transition flex items-center justify-between gap-2 shrink-0 lg:w-full ${baseClasses}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold uppercase tracking-wider ${isActive ? 'text-gold-500' : 'text-slate-400'}">${t.short}</div>
+              <div class="text-sm font-semibold truncate">${t.title}</div>
+              <div class="text-[11px] truncate ${isActive ? 'text-slate-300' : 'text-slate-400'}">${t.subtitle}</div>
+            </div>
+            <div class="shrink-0">${badge}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderMain() {
+      const container = document.getElementById('mainContainer');
+      switch (appState.activeTab) {
+        case 1:
+          container.innerHTML = renderPart1();
+          break;
+        case 2:
+          container.innerHTML = renderPart2();
+          bindDropzone('dropzoneP2', 'csvInputP2', evaluatePart2CSV);
+          if (appState.part2.upload?.data) drawPart2Plot();
+          break;
+        case 3:
+          container.innerHTML = renderPart3();
+          break;
+        case 4:
+          container.innerHTML = renderCertificateTab();
+          renderCertificateCanvas();
+          break;
+      }
+    }
+
+    // =========================================================================
+    // PART 1 VIEW: SAMPLING PERIOD & NYQUIST FREQUENCY (TASK 2b–2c)
+    // =========================================================================
+    function renderPart1() {
+      const p1 = appState.part1;
+      const fb = p1.feedback;
+
+      const fieldCls = (key) => {
+        if (!fb) return 'border-slate-300 bg-white focus:border-navy-700 text-navy-900';
+        return fb.fields[key]
+          ? 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold'
+          : 'border-red-500 bg-red-50 text-red-900 font-semibold';
+      };
+
+      let fbHTML = '';
+      if (fb) {
+        fbHTML = fb.passed
+          ? `
+            <div class="mt-5 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm">Part 1 Verified — Sample Period &amp; Nyquist Frequency Confirmed!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5"><span class="math-var">ω<sub>Nyquist</sub></span> exceeds <span class="math-var">ω<sub>c</sub></span> = 300 rad/s. Part 2 is now unlocked (your <span class="math-var">T<sub>samp</sub></span> will also be cross-checked against your uploaded CSV).</p>
+                </div>
+              </div>
+              <button type="button" onclick="selectTab(2)"
+                class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
+                Proceed to Part 2 →
+              </button>
+            </div>
+          `
+          : `
+            <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-300 text-red-900">
+              <div class="flex items-center gap-2 font-bold text-sm mb-1.5">
+                <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Verification Failed — Review Highlighted Fields &amp; Try Again
+              </div>
+              <ul class="list-disc list-inside text-xs space-y-1 text-red-800">
+                ${fb.messages.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+      }
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 1 of 3 • Task 2(b–c) Data Preparation</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Verify Sample Period &amp; Nyquist Frequency</h2>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
+            tsamp = mean(diff(time))
+          </div>
+        </div>
+
+        <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          From the low-noise target range dataset loaded in Task 2(a), enter your computed mean sample period <span class="math-var text-sm text-navy-900 font-semibold">T<sub>samp</sub></span> (in seconds) and Nyquist frequency <span class="math-var text-sm text-navy-900 font-semibold">ω<sub>Nyquist</sub></span> (in <strong>rad/s</strong>) to at least <strong>3 significant figures</strong>.
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+          <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Mean Sample Period</label>
+            <div class="math-var text-sm font-semibold text-navy-900 mb-2">T<sub>samp</sub> (s)</div>
+            <input type="number" step="any" value="${p1.tsamp}"
+              oninput="appState.part1.tsamp = this.value"
+              placeholder="e.g., 0.005"
+              class="w-full px-3 py-2 font-mono text-sm rounded-lg border outline-none transition ${fieldCls('tsamp')}" />
+          </div>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Nyquist Frequency</label>
+            <div class="math-var text-sm font-semibold text-navy-900 mb-2">ω<sub>Nyquist</sub> (rad/s)</div>
+            <input type="number" step="any" value="${p1.wNyq}"
+              oninput="appState.part1.wNyq = this.value"
+              placeholder="e.g., 628.3"
+              class="w-full px-3 py-2 font-mono text-sm rounded-lg border outline-none transition ${fieldCls('wNyq')}" />
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <button type="button" onclick="validatePart1()"
+            class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
+            Submit &amp; Verify Part 1
+          </button>
+        </div>
+
+        ${fbHTML}
+      `;
+    }
+
+    // =========================================================================
+    // PART 2 VIEW: TASK 4 FILTERED RESPONSES (ω_c = 300 rad/s)
+    // =========================================================================
+    function renderPart2() {
+      const up = appState.part2.upload;
+      const matlabCmd = `writematrix([time_vec(:), rate_euler(:), yf_1st(:), yf_2nd(:)], 'lab5_task4.csv')`;
+
+      let resultsHTML = '';
+      if (up) {
+        const banner = up.passed
+          ? `
+            <div class="mt-5 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm">Part 2 Verified — 1st- and 2nd-Order LPF Responses Confirmed!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">File: <span class="font-mono font-semibold">${escapeHtml(up.fileName)}</span> • Part 3 (Settling Time Parameters) is now unlocked.</p>
+                </div>
+              </div>
+              <button type="button" onclick="selectTab(3)"
+                class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
+                Proceed to Part 3 →
+              </button>
+            </div>
+          `
+          : `
+            <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-300 text-red-900">
+              <div class="flex items-center gap-2 font-bold text-sm mb-1.5">
+                <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Verification Failed (${escapeHtml(up.fileName)}) — Fix &amp; Re-Upload
+              </div>
+              <ul class="list-disc list-inside text-xs space-y-1 text-red-800">
+                ${up.messages.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+
+        let metricsGrid = '';
+        if (up.metrics) {
+          const m = up.metrics;
+          const card = (label, val, ok) => `
+            <div class="p-3 rounded-lg border ${ok ? 'bg-emerald-50/60 border-emerald-200' : 'bg-red-50/60 border-red-200'}">
+              <div class="text-[11px] uppercase tracking-wider font-semibold ${ok ? 'text-emerald-700' : 'text-red-700'}">${label}</div>
+              <div class="mt-1 flex items-baseline justify-between">
+                <span class="font-mono text-sm font-bold text-navy-900">${val}</span>
+                <span class="text-xs font-bold ${ok ? 'text-emerald-600' : 'text-red-600'}">${ok ? 'PASS' : 'FAIL'}</span>
+              </div>
+            </div>
+          `;
+          metricsGrid = `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+              ${card('Samples', `${m.N}`, m.N >= 50)}
+              ${card('CSV T_samp', `${m.csvTsamp.toPrecision(4)} s`, m.tsampMatch)}
+              ${card('1st-Order RMSE', `${m.rmse1.toFixed(4)} m/s`, m.f1Ok)}
+              ${card('2nd-Order RMSE', `${m.rmse2.toFixed(4)} m/s`, m.f2Ok)}
+            </div>
+          `;
+        }
+
+        let plotHTML = '';
+        if (up.data) {
+          plotHTML = `
+            <div class="mt-6 bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-navy-900">Uploaded Range Rate Responses (ω_c = 300 rad/s)</h4>
+                <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                  <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5 bg-slate-400"></span>Euler Rate</span>
+                  <span class="flex items-center gap-1"><span class="inline-block w-3 h-1 rounded bg-blue-600"></span>1st-Order LPF</span>
+                  <span class="flex items-center gap-1"><span class="inline-block w-3 h-1 rounded bg-amber-500"></span>2nd-Order LPF</span>
+                </div>
+              </div>
+              <div class="w-full h-72 relative">
+                <canvas id="p2PlotCanvas" class="w-full h-full block rounded bg-white border border-slate-200"></canvas>
+              </div>
+            </div>
+          `;
+        }
+
+        resultsHTML = banner + metricsGrid + plotHTML;
+      }
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 2 of 3 • Task 4 LPF Simulation</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Verify 1st- and 2nd-Order Filtered Responses</h2>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
+            ω_c = 300 rad/s
+          </div>
+        </div>
+
+        <div class="mt-5 p-4 rounded-xl bg-navy-950 text-slate-100 border border-navy-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-500">Step 1: Export Your Task 4 Filtered Responses from MATLAB</span>
+            <button type="button" onclick="copyMATLABCommand(\`${matlabCmd}\`)"
+              class="px-2.5 py-1 text-xs font-semibold rounded bg-navy-800 hover:bg-navy-700 text-white border border-slate-600 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copy MATLAB Command
+            </button>
+          </div>
+          <pre class="text-xs sm:text-sm font-mono text-emerald-300 overflow-x-auto py-1"><code>${matlabCmd}</code></pre>
+          <p class="text-[11px] text-slate-300 mt-2">
+            Replace the placeholder names above with your own MATLAB vectors for <span class="font-mono text-emerald-300">ω_c = 300 rad/s</span> (N rows × 4 columns):
+          </p>
+          <ul class="mt-1 space-y-0.5 text-[11px] text-slate-400 list-disc list-inside">
+            <li><span class="font-mono text-slate-200">time_vec</span> — simulation time vector (s)</li>
+            <li><span class="font-mono text-slate-200">rate_euler</span> — Euler-approximated range rate input to <span class="font-mono">lsim</span> (m/s)</li>
+            <li><span class="font-mono text-slate-200">yf_1st</span> — 1st-order LPF output from <span class="font-mono">lsim(H1, rate_euler, time_vec)</span> (m/s)</li>
+            <li><span class="font-mono text-slate-200">yf_2nd</span> — 2nd-order LPF output from <span class="font-mono">lsim(H2, rate_euler, time_vec)</span> (m/s)</li>
+          </ul>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Step 2: Upload lab5_task4.csv</label>
+          <div id="dropzoneP2"
+            class="border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50 hover:bg-slate-100/80">
+            <input id="csvInputP2" type="file" accept=".csv,.txt" class="hidden" />
+            <div class="w-11 h-11 rounded-full bg-navy-900/10 text-navy-900 mx-auto flex items-center justify-center mb-2.5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-navy-900">
+              Drag &amp; drop <span class="font-mono">lab5_task4.csv</span> here, or <span class="text-gold-600 underline">browse</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-1">Accepts MATLAB CSV files (N rows × 4 columns)</p>
+          </div>
+        </div>
+
+        ${resultsHTML}
+      `;
+    }
+
+    // =========================================================================
+    // PART 3 VIEW: SETTLING TIME & STEADY-STATE PARAMETERS (TASK 5b–5c)
+    // =========================================================================
+    function renderPart3() {
+      const p3 = appState.part3;
+      const fb = p3.feedback;
+
+      const fieldSpecs = [
+        { key: 'mu',       sym: 'μ<sub>ss</sub>',        desc: 'Steady-state mean', unit: 'm/s' },
+        { key: 'sigma',    sym: 'σ<sub>ss</sub>',        desc: 'Steady-state std dev', unit: 'm/s' },
+        { key: 'ymax',     sym: 'y<sub>f-ss,max</sub>',  desc: 'Steady-state max', unit: 'm/s' },
+        { key: 'ymin',     sym: 'y<sub>f-ss,min</sub>',  desc: 'Steady-state min', unit: 'm/s' },
+        { key: 'ts_noise', sym: 't<sub>s,noise</sub>',   desc: 'Noise-band settling time', unit: 's' },
+        { key: 'ts_mean',  sym: 't<sub>s,mean</sub>',    desc: '±2% mean settling time', unit: 's' }
+      ];
+
+      const renderFilterCard = (slot, title, badgeText) => {
+        const vals = p3[slot];
+        const res = fb ? fb[slot] : null;
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-navy-900">${title}</h3>
+              <span class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded bg-navy-900/10 text-navy-900">${badgeText}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${fieldSpecs.map(f => {
+                const cls = !res
+                  ? 'border-slate-300 bg-white focus:border-navy-700 text-navy-900'
+                  : res[f.key]
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold'
+                    : 'border-red-500 bg-red-50 text-red-900 font-semibold';
+                return `
+                  <div class="p-3 rounded-lg border border-slate-200 bg-white">
+                    <div class="flex items-baseline justify-between mb-1">
+                      <span class="math-var text-sm font-semibold text-navy-900">${f.sym}</span>
+                      <span class="text-[11px] text-slate-400">${f.unit}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mb-1.5">${f.desc}</div>
+                    <input type="number" step="any" value="${vals[f.key]}"
+                      oninput="appState.part3.${slot}.${f.key} = this.value"
+                      placeholder="?"
+                      class="w-full px-2.5 py-1.5 font-mono text-sm rounded-lg border outline-none transition ${cls}" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      };
+
+      let fbHTML = '';
+      if (fb) {
+        fbHTML = fb.passed
+          ? `
+            <div class="mt-5 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm">Part 3 Verified — All 12 Settling &amp; Steady-State Parameters Passed!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">All Lab #5 competency checkpoints are complete. Your Completion Certificate is ready to download.</p>
+                </div>
+              </div>
+              <button type="button" onclick="selectTab(4)"
+                class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
+                View Completion Certificate →
+              </button>
+            </div>
+          `
+          : `
+            <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-300 text-red-900">
+              <div class="flex items-center gap-2 font-bold text-sm mb-1.5">
+                <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Not Quite — Review Highlighted Parameters &amp; Try Again
+              </div>
+              <ul class="list-disc list-inside text-xs space-y-1 text-red-800">
+                ${fb.messages.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+      }
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 3 of 3 • Task 5(b–c) Convergence Analysis</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Verify Steady-State &amp; Settling Time Parameters</h2>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
+            ω_c = 300 rad/s • Last 1.0 s
+          </div>
+        </div>
+
+        <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          Enter the steady-state statistics (last 1 second) and both settling time estimates computed in Task 5(b–c) for your verified <span class="font-mono font-semibold text-navy-900">ω_c = 300 rad/s</span> 1st-order and 2nd-order LPF responses (to at least <strong>3 significant figures</strong>).
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 xl:grid-cols-2 gap-5">
+          ${renderFilterCard('f1', '1st-Order LPF', 'H₁(s) = 300 / (s + 300)')}
+          ${renderFilterCard('f2', '2nd-Order LPF', 'H₂(s) = 300² / (s + 300)²')}
+        </div>
+
+        <div class="mt-6">
+          <button type="button" onclick="validatePart3()"
+            class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
+            Submit &amp; Verify Part 3
+          </button>
+        </div>
+
+        ${fbHTML}
+      `;
+    }
+
+    // =========================================================================
+    // DROPZONE & CANVAS PLOTTING (PART 2)
+    // =========================================================================
+    function bindDropzone(dzId, inputId, handler) {
+      const dz = document.getElementById(dzId);
+      const input = document.getElementById(inputId);
+      if (!dz || !input) return;
+
+      const readFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => handler(file.name, e.target.result);
+        reader.readAsText(file);
+      };
+
+      dz.addEventListener('click', () => input.click());
+      input.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) readFile(e.target.files[0]);
+      });
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('dropzone-active');
+      });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dropzone-active'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('dropzone-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+      });
+    }
+
+    function setupHiDPICanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      return { ctx, W: rect.width, H: rect.height };
+    }
+
+    function drawPart2Plot() {
+      const canvas = document.getElementById('p2PlotCanvas');
+      const d = appState.part2.upload?.data;
+      if (!canvas || !d) return;
+      const { ctx, W, H } = setupHiDPICanvas(canvas);
+
+      const pad = { l: 52, r: 18, t: 16, b: 36 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const minT = d.t[0];
+      const maxT = d.t[d.N - 1];
+      let minY = Infinity, maxY = -Infinity;
+      const stride = Math.max(1, Math.floor(d.N / 400));
+      for (let i = 0; i < d.N; i += stride) {
+        minY = Math.min(minY, d.rate[i], d.yf1[i], d.yf2[i]);
+        maxY = Math.max(maxY, d.rate[i], d.yf1[i], d.yf2[i]);
+      }
+      const span = Math.max(1.0, maxY - minY);
+      minY -= 0.08 * span;
+      maxY += 0.08 * span;
+
+      const sx = tVal => pad.l + ((tVal - minT) / Math.max(1e-9, maxT - minT)) * pw;
+      const sy = yVal => pad.t + ph - ((yVal - minY) / (maxY - minY)) * ph;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gx = pad.l + (i / 4) * pw;
+        const gy = pad.t + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText((minT + (i / 4) * (maxT - minT)).toFixed(1), gx, pad.t + ph + 14);
+        ctx.textAlign = 'right';
+        ctx.fillText((maxY - (i / 4) * (maxY - minY)).toFixed(0), pad.l - 6, gy + 3);
+      }
+
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Time (s)', pad.l + pw / 2, H - 6);
+      ctx.save();
+      ctx.translate(14, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Range Rate (m/s)', 0, 0);
+      ctx.restore();
+
+      const drawSeries = (arr, color, lw) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        const st = Math.max(1, Math.floor(d.N / 500));
+        for (let i = 0; i < d.N; i += st) {
+          const px = sx(d.t[i]), py = sy(arr[i]);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.lineTo(sx(d.t[d.N - 1]), sy(arr[d.N - 1]));
+        ctx.stroke();
+      };
+
+      drawSeries(d.rate, '#cbd5e1', 1.2);
+      drawSeries(d.yf1, '#2563eb', 2.0);
+      drawSeries(d.yf2, '#f59e0b', 1.9);
+    }
+
+    // =========================================================================
+    // COMPLETION CERTIFICATE TAB & CANVAS GENERATOR
+    // =========================================================================
+    function renderCertificateTab() {
+      const name = document.getElementById('studentName').value.trim();
+      const sid = document.getElementById('studentId').value.trim();
+      const missingInfo = !name || !sid;
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">All 3 Parts Verified • Competency Passed</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Competency Completion Certificate</h2>
+          </div>
+          <button type="button" onclick="downloadCertificate()" ${missingInfo ? 'disabled' : ''}
+            class="px-5 py-2.5 rounded-lg font-semibold text-sm flex items-center gap-2 shadow transition ${missingInfo ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Certificate (.PNG)
+          </button>
+        </div>
+
+        ${missingInfo ? `
+          <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm">
+            <strong>Action Required:</strong> Please enter both your <strong>Student Name</strong> and <strong>Alpha</strong> in the top header bar to generate and download your official certificate.
+          </div>
+        ` : ''}
+
+        <div class="mt-5 flex justify-center bg-slate-100 p-3 sm:p-5 rounded-xl border border-slate-200 overflow-x-auto">
+          <canvas id="certCanvas" width="900" height="560" class="w-full max-w-[900px] h-auto rounded-lg shadow-lg bg-white"></canvas>
+        </div>
+      `;
+    }
+
+    function computeHash(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return ('00000000' + (h >>> 0).toString(16).toUpperCase()).slice(-8);
+    }
+
+    function renderCertificateCanvas() {
+      const canvas = document.getElementById('certCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const name = document.getElementById('studentName').value.trim() || '— ENTER STUDENT NAME —';
+      const sid = document.getElementById('studentId').value.trim() || '— ENTER ALPHA —';
+      const ts = (appState.completedAt || new Date()).toLocaleString();
+      const v1 = appState.part1.verified;
+      const m2 = appState.part2.upload?.metrics;
+      const v3 = appState.part3.verified;
+
+      const hash = computeHash(`EW306-L5|${name}|${sid}|${ts}|${v1?.tsamp}|${m2?.N}|${v3?.f1?.ts_est}|${v3?.f2?.ts_est}`);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#0f2537';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+
+      ctx.strokeStyle = '#d4a017';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
+
+      // Header Banner
+      ctx.fillStyle = '#0f2537';
+      ctx.fillRect(28, 28, W - 56, 102);
+
+      ctx.fillStyle = '#d4a017';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('EW306 — CONTROL SYSTEMS ENGINEERING', 54, 62);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 25px Inter, sans-serif';
+      ctx.fillText('Lab #5: Estimating Speed from Position — Competency Certificate', 54, 98);
+
+      ctx.fillStyle = '#d4a017';
+      ctx.fillRect(28, 130, W - 56, 4);
+
+      // Student Details Box
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(54, 152, W - 108, 72);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(54, 152, W - 108, 72);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText('STUDENT NAME', 72, 174);
+      ctx.fillText('ALPHA', 360, 174);
+      ctx.fillText('COMPLETION TIMESTAMP', 590, 174);
+
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 17px Inter, sans-serif';
+      ctx.fillText(name, 72, 202);
+      ctx.fillText(sid, 360, 202);
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText(ts, 590, 202);
+
+      // Summary Table
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText('COMPETENCY VERIFICATION SUMMARY', 54, 256);
+
+      const rows = [
+        {
+          title: 'Part 1: Sample Period & Nyquist Frequency (Task 2b–c)',
+          detail: v1 ? `T_samp = ${v1.tsamp} s  |  ω_Nyquist = ${v1.wNyq} rad/s` : ''
+        },
+        {
+          title: 'Part 2: 1st- & 2nd-Order LPF Responses at ω_c = 300 rad/s (Task 4)',
+          detail: m2 ? `N = ${m2.N}  |  1st RMSE: ${m2.rmse1.toFixed(4)} m/s  |  2nd RMSE: ${m2.rmse2.toFixed(4)} m/s` : ''
+        },
+        {
+          title: 'Part 3: Steady-State & Settling Parameters at ω_c = 300 rad/s (Task 5)',
+          detail: v3 ? `1st-Order t_s = ${v3.f1.ts_est.toPrecision(3)} s  |  2nd-Order t_s = ${v3.f2.ts_est.toPrecision(3)} s  |  12 / 12 Verified` : ''
+        }
+      ];
+
+      rows.forEach((row, idx) => {
+        const y = 274 + idx * 66;
+        ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#ffffff';
+        ctx.fillRect(54, y, W - 108, 58);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeRect(54, y, W - 108, 58);
+
+        ctx.fillStyle = '#0f2537';
+        ctx.font = 'bold 14px Inter, sans-serif';
+        ctx.fillText(row.title, 70, y + 24);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '12px monospace';
+        ctx.fillText(row.detail, 70, y + 45);
+
+        ctx.fillStyle = '#059669';
+        ctx.font = 'bold 15px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('PASSED ✓', W - 70, y + 34);
+        ctx.textAlign = 'left';
+      });
+
+      // Footer
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 12px monospace';
+      ctx.fillText(`Verification Hash: EW306-L5-${hash}`, 54, 514);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText('STATUS: COMPETENCY VERIFIED', W - 54, 514);
+    }
+
+    function downloadCertificate() {
+      const name = document.getElementById('studentName').value.trim();
+      const sid = document.getElementById('studentId').value.trim();
+      if (!name || !sid) return;
+      renderCertificateCanvas();
+      const canvas = document.getElementById('certCanvas');
+      const link = document.createElement('a');
+      const safeId = sid.replace(/[^a-zA-Z0-9_-]/g, '_');
+      link.download = `EW306_Lab5_Competency_${safeId}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & BOOT
+    // =========================================================================
+    document.getElementById('studentName').addEventListener('input', () => {
+      if (appState.activeTab === 4) renderMain();
+    });
+    document.getElementById('studentId').addEventListener('input', () => {
+      if (appState.activeTab === 4) renderMain();
+    });
+
+    const modal = document.getElementById('confirmModal');
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      const hasProgress = Object.values(appState.status).some(s => s !== 'pending') || appState.part1.tsamp !== '';
+      if (hasProgress) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      appState = createInitialState();
+      renderSidebar();
+      renderMain();
+    });
+
+    window.addEventListener('resize', () => {
+      if (appState.activeTab === 2 && appState.part2.upload?.data) drawPart2Plot();
+    });
+
+    renderSidebar();
+    renderMain();
+  </script>
+</body>
+</html>

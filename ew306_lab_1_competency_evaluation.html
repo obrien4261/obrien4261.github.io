@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EW306 Lab #1: State Space Modeling — Competency Evaluation</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & STIX Two Text Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#091824',
+              900: '#0f2537',
+              800: '#173752',
+              700: '#1f496d',
+            },
+            gold: {
+              500: '#d4a017',
+              600: '#b8860b',
+              100: '#fdf6e3',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            math: ['"STIX Two Text"', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Textbook / MATLAB-style math typography */
+    .math-var {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: italic;
+    }
+    .math-rm {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: normal;
+    }
+    .math-vec {
+      font-family: "STIX Two Text", Georgia, serif;
+      font-style: italic;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    /* Bracketed Matrix Styling */
+    .matrix-bracket {
+      position: relative;
+      display: inline-grid;
+      padding: 10px 14px;
+      gap: 10px;
+      align-items: center;
+      justify-items: center;
+    }
+    .matrix-bracket::before,
+    .matrix-bracket::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      border: 2.5px solid #0f2537;
+      pointer-events: none;
+    }
+    .matrix-bracket::before {
+      left: 0;
+      border-right: none;
+      border-radius: 4px 0 0 4px;
+    }
+    .matrix-bracket::after {
+      right: 0;
+      border-left: none;
+      border-radius: 0 4px 4px 0;
+    }
+    /* Hide number input spinners for cleaner matrix entry */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    /* Dropzone highlight */
+    .dropzone-active {
+      border-color: #d4a017 !important;
+      background-color: #fdf6e3 !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Top Academic Header -->
+  <header class="bg-navy-900 text-white shadow-lg border-b-4 border-gold-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-xs font-bold tracking-wider uppercase bg-gold-500 text-navy-950 rounded">EW306</span>
+            <span class="text-xs text-slate-300 uppercase tracking-wider font-medium">80% Competency Deliverable</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight mt-1">
+            EW306 Lab #1: State Space Modeling — Competency Evaluation
+          </h1>
+        </div>
+
+        <!-- Student Info & Regenerate Controls -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-col">
+            <label for="studentName" class="text-[11px] uppercase tracking-wider text-slate-300 font-medium mb-0.5">Student Name</label>
+            <input id="studentName" type="text" placeholder="e.g., Jane Doe"
+              class="px-3 py-1.5 text-sm rounded-lg bg-navy-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-500 w-44 sm:w-48" />
+          </div>
+          <div class="flex flex-col">
+            <label for="studentId" class="text-[11px] uppercase tracking-wider text-slate-300 font-medium mb-0.5">Alpha</label>
+            <input id="studentId" type="text" placeholder="e.g., 281234"
+              class="px-3 py-1.5 text-sm rounded-lg bg-navy-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-500 w-36 sm:w-40" />
+          </div>
+          <div class="flex flex-col justify-end pt-4">
+            <button id="regenBtn" type="button"
+              class="px-3.5 py-1.5 text-sm font-semibold rounded-lg bg-slate-700 hover:bg-slate-600 text-white border border-slate-500 transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Regenerate Parameters
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+
+    <!-- Left Sidebar / Responsive Stepper -->
+    <aside class="w-full lg:w-72 shrink-0 flex flex-col gap-4">
+      <!-- Progress Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Overall Progress</span>
+          <span id="progressText" class="text-sm font-bold text-navy-900">0 / 6 Passed</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="progressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+          Export your matrices and vectors from MATLAB as <strong>.csv</strong> files using <span class="font-mono">writematrix</span> (to at least <strong>3 sig figs</strong>) and upload them for each task. Use <strong>radians</strong> for all angles.
+        </p>
+      </div>
+
+      <!-- Task Navigation -->
+      <nav id="taskNav" class="bg-white rounded-xl shadow-sm border border-slate-200 p-2 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible">
+        <!-- Populated dynamically by JS -->
+      </nav>
+    </aside>
+
+    <!-- Main Task Content Area -->
+    <main class="flex-1 min-w-0">
+      <div id="taskContainer" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification (for clipboard copy) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-navy-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border border-gold-500/60">
+    <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <!-- Custom Confirmation Modal (No native confirm/alert) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-navy-900">Regenerate All Parameters?</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-5">
+        You have existing progress on one or more tasks. Regenerating parameters will create a new set of randomized values and reset all 6 tasks to <strong>Pending</strong>.
+      </p>
+      <div class="flex justify-end gap-3">
+        <button id="cancelRegenBtn" type="button" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          Cancel
+        </button>
+        <button id="confirmRegenBtn" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition">
+          Yes, Reset &amp; Regenerate
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================================
+    // STATE & CONFIGURATION
+    // =========================================================================
+    const TASKS_META = [
+      { id: 1, short: "Task 1", title: "DDV Dynamic Body-Frame", subtitle: "Linear • 3 States, 2 Inputs" },
+      { id: 2, short: "Task 2", title: "DDV Kinematic World-Frame", subtitle: "Nonlinear • 3 States" },
+      { id: 3, short: "Task 3", title: "Aircraft Landing Gear", subtitle: "Linear • 2 States, 1 Input" },
+      { id: 4, short: "Task 4", title: "Two-Tank System", subtitle: "Nonlinear • 2 States, 1 Input" },
+      { id: 5, short: "Task 5", title: "Single-Link Manipulator (Nonlinear)", subtitle: "Nonlinear • 2 States, 1 Input" },
+      { id: 6, short: "Task 6", title: "Single-Link Manipulator (Linearized)", subtitle: "Linear • 2 States, 1 Input" },
+      { id: 7, short: "Certificate", title: "Completion Certificate", subtitle: "Download .PNG Proof" }
+    ];
+
+    function createEmptyUploads() {
+      return {
+        1: { A: null, A_file: '', A_err: '', B: null, B_file: '', B_err: '' },
+        2: { V: null, V_file: '', V_err: '' },
+        3: { A: null, A_file: '', A_err: '', B: null, B_file: '', B_err: '' },
+        4: { V: null, V_file: '', V_err: '' },
+        5: { V: null, V_file: '', V_err: '' },
+        6: { A: null, A_file: '', A_err: '', B: null, B_file: '', B_err: '' }
+      };
+    }
+
+    let appState = {
+      activeTab: 1,
+      seed: 0,
+      params: {},
+      status: { 1: 'pending', 2: 'pending', 3: 'pending', 4: 'pending', 5: 'pending', 6: 'pending' },
+      orderings: {
+        1: { state: { psi: 1, wR: 2, wL: 3 }, input: { uR: 1, uL: 2 } },
+        3: { state: { z: 1, zdot: 2 } },
+        6: { state: { thdot: 1, th: 2 } }
+      },
+      uploads: createEmptyUploads(),
+      feedback: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null },
+      completedAt: null
+    };
+
+    // =========================================================================
+    // RANDOM PARAMETER GENERATION (ALL 6 TASKS, 3 SIG FIGS)
+    // =========================================================================
+    function randSigFigs(min, max, sigFigs = 3) {
+      const val = min + Math.random() * (max - min);
+      return Number(val.toPrecision(sigFigs));
+    }
+
+    function generateAllParameters() {
+      appState.seed = Math.floor(100000 + Math.random() * 900000);
+
+      // Task 1: DDV Dynamic Body-Frame (ensure distinct right/left motor parameters)
+      const aR = randSigFigs(2.0, 9.0, 3);
+      let aL = randSigFigs(2.0, 9.0, 3);
+      while (Math.abs(aL - aR) < 0.8) aL = randSigFigs(2.0, 9.0, 3);
+
+      const bR = randSigFigs(12.0, 35.0, 3);
+      let bL = randSigFigs(12.0, 35.0, 3);
+      while (Math.abs(bL - bR) < 2.0) bL = randSigFigs(12.0, 35.0, 3);
+
+      // Task 2: DDV Kinematic World-Frame (ensure w_right != w_left and psi away from 0, pi/2)
+      const wR2 = randSigFigs(8.0, 18.0, 3);
+      let wL2 = randSigFigs(4.0, 16.0, 3);
+      while (Math.abs(wR2 - wL2) < 1.8) wL2 = randSigFigs(4.0, 16.0, 3);
+      const psiChoices = [randSigFigs(0.35, 1.25, 3), randSigFigs(1.85, 2.75, 3)];
+
+      // Task 5: Single-Link Manipulator (Nonlinear) — keep theta >= 0.45 rad so sin(theta) != theta
+      let thDot5 = randSigFigs(-2.5, 2.5, 3);
+      while (Math.abs(thDot5) < 0.4) thDot5 = randSigFigs(-2.5, 2.5, 3);
+
+      appState.params = {
+        1: {
+          r: randSigFigs(0.06, 0.15, 3),
+          L: randSigFigs(0.25, 0.55, 3),
+          a_right: aR,
+          a_left: aL,
+          b_right: bR,
+          b_left: bL
+        },
+        2: {
+          r: randSigFigs(0.06, 0.15, 3),
+          L: randSigFigs(0.25, 0.55, 3),
+          w_right: wR2,
+          w_left: wL2,
+          psi: psiChoices[Math.floor(Math.random() * psiChoices.length)]
+        },
+        3: {
+          M: randSigFigs(1200, 3500, 3),
+          beta: randSigFigs(1500, 5000, 3),
+          K: randSigFigs(15000, 45000, 3)
+        },
+        4: {
+          A1: randSigFigs(0.30, 1.20, 3),
+          A2: randSigFigs(0.30, 1.20, 3),
+          c1: randSigFigs(0.10, 0.40, 3),
+          c2: randSigFigs(0.10, 0.40, 3),
+          h1: randSigFigs(0.50, 2.50, 3),
+          h2: randSigFigs(0.50, 2.50, 3),
+          q_in: randSigFigs(0.15, 0.65, 3)
+        },
+        5: {
+          m: randSigFigs(1.0, 5.0, 3),
+          l: randSigFigs(0.40, 1.40, 3),
+          g: 9.81,
+          beta: randSigFigs(0.20, 1.50, 3),
+          J: randSigFigs(0.40, 3.50, 3),
+          theta: randSigFigs(0.45, 1.35, 3),
+          theta_dot: thDot5,
+          tau: randSigFigs(1.5, 12.0, 3)
+        },
+        6: {
+          m: randSigFigs(1.0, 5.0, 3),
+          l: randSigFigs(0.40, 1.40, 3),
+          g: 9.81,
+          beta: randSigFigs(0.20, 1.50, 3),
+          J: randSigFigs(0.40, 3.50, 3)
+        }
+      };
+
+      appState.uploads = createEmptyUploads();
+      for (let i = 1; i <= 6; i++) {
+        appState.status[i] = 'pending';
+        appState.feedback[i] = null;
+      }
+      appState.completedAt = null;
+      if (appState.activeTab === 7) appState.activeTab = 1;
+    }
+
+    // =========================================================================
+    // CSV PARSING, CLIPBOARD & NUMERICAL VALIDATION HELPERS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function copyMATLABCommand(cmd) {
+      const ta = document.createElement('textarea');
+      ta.value = cmd;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('MATLAB export command copied!');
+      } catch (err) {
+        showToast('Please select and copy the command manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    function parseNumericCSV(text) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const rows = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const parts = line.includes(',') ? line.split(',') : line.split(/[\s;]+/);
+        if (rows.length === 0 && parts.some(p => isNaN(Number(p.trim())) && p.trim().toLowerCase() !== 'nan')) {
+          continue;
+        }
+        const nums = parts.map(p => {
+          const s = p.trim();
+          if (s === '' || s.toLowerCase() === 'nan') return NaN;
+          return Number(s);
+        });
+        if (nums.length > 0) rows.push(nums);
+      }
+      return rows;
+    }
+
+    function parseMatrixCSV(text, expRows, expCols, isVector = false) {
+      let rows = parseNumericCSV(text);
+      if (rows.length === 0) {
+        return { error: 'No numeric data found. Ensure you exported the matrix/vector with writematrix.' };
+      }
+
+      if (isVector && expCols === 1 && rows.length === 1 && rows[0].length === expRows) {
+        rows = rows[0].map(v => [v]);
+      }
+
+      if (!isVector && expRows !== expCols && rows.length === expCols && rows[0].length === expRows) {
+        return { error: `Detected a ${rows.length}×${rows[0].length} matrix instead of ${expRows}×${expCols}. Check if your matrix is transposed.` };
+      }
+
+      if (rows.length !== expRows || rows.some(r => r.length !== expCols)) {
+        return { error: `Expected a ${expRows}×${expCols} CSV, but found ${rows.length}×${rows[0].length}.` };
+      }
+
+      const matrix = [];
+      for (let r = 0; r < expRows; r++) {
+        const rowArr = [];
+        for (let c = 0; c < expCols; c++) {
+          const v = rows[r][c];
+          if (isNaN(v) || !isFinite(v)) {
+            return { error: `Entry (${r + 1},${c + 1}) is NaN or invalid.` };
+          }
+          rowArr.push(v);
+        }
+        matrix.push(rowArr);
+      }
+      return { matrix };
+    }
+
+    function handleCSVUpload(taskId, slot, expRows, expCols, isVector, fileName, text) {
+      const parsed = parseMatrixCSV(text, expRows, expCols, isVector);
+      const up = appState.uploads[taskId];
+      up[`${slot}_file`] = fileName;
+      appState.feedback[taskId] = null;
+      if (appState.status[taskId] === 'passed') {
+        appState.status[taskId] = 'pending';
+        appState.completedAt = null;
+      }
+      if (parsed.error) {
+        up[slot] = null;
+        up[`${slot}_err`] = parsed.error;
+      } else {
+        up[slot] = parsed.matrix;
+        up[`${slot}_err`] = '';
+      }
+      renderSidebar();
+      renderActiveTask();
+    }
+
+    function bindDropzone(dzId, inputId, handler) {
+      const dz = document.getElementById(dzId);
+      const input = document.getElementById(inputId);
+      if (!dz || !input) return;
+
+      const readFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => handler(file.name, e.target.result);
+        reader.readAsText(file);
+      };
+
+      dz.addEventListener('click', () => input.click());
+      input.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) readFile(e.target.files[0]);
+      });
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('dropzone-active');
+      });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dropzone-active'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('dropzone-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+      });
+    }
+
+    function isClose(studentVal, exactVal) {
+      if (isNaN(studentVal)) return false;
+      const tol = Math.max(0.015, 0.015 * Math.abs(exactVal));
+      return Math.abs(studentVal - exactVal) <= tol;
+    }
+
+    function getNumericHint(studentVal, exactVal, label, extraCheck = null) {
+      if (isNaN(studentVal)) return `${label}: Enter a valid number.`;
+      if (extraCheck) {
+        const msg = extraCheck(studentVal);
+        if (msg) return `${label}: ${msg}`;
+      }
+      if (Math.abs(exactVal) > 1e-6 && isClose(-studentVal, exactVal)) {
+        return `${label}: Check sign (opposite sign detected).`;
+      }
+      if (Math.abs(exactVal) < 1e-6 && Math.abs(studentVal) > 0.015) {
+        return `${label}: Should this entry be zero?`;
+      }
+      return `${label}: Incorrect value — check formula & substitution.`;
+    }
+
+    function allTasksPassed() {
+      return [1, 2, 3, 4, 5, 6].every(id => appState.status[id] === 'passed');
+    }
+
+    function countPassed() {
+      return [1, 2, 3, 4, 5, 6].filter(id => appState.status[id] === 'passed').length;
+    }
+
+    function previewClassForKey(taskId, key) {
+      const fb = appState.feedback[taskId];
+      if (!fb || !(key in fb.fields)) {
+        return 'border-slate-300 bg-white text-navy-900';
+      }
+      if (fb.fields[key]) {
+        return 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+      }
+      return 'border-red-500 bg-red-50 text-red-900 font-semibold';
+    }
+
+    function formatPreviewNum(val) {
+      if (Math.abs(val) < 1e-12) return '0';
+      return Number(val).toPrecision(4);
+    }
+
+    function renderCSVUploadBlock({
+      taskId, slot, dzId, inputId, title, fileNameHint, matlabCmd,
+      expRows, expCols, matrixSym, rowLabels = null, keyPrefix = null
+    }) {
+      const up = appState.uploads[taskId];
+      const matrix = up[slot];
+      const loadedFile = up[`${slot}_file`];
+      const parseErr = up[`${slot}_err`];
+
+      let previewHTML = '';
+      if (matrix) {
+        const gridColsCls = expCols === 3 ? 'grid-cols-3' : expCols === 2 ? 'grid-cols-2' : 'grid-cols-1';
+        let cells = '';
+        for (let r = 0; r < expRows; r++) {
+          for (let c = 0; c < expCols; c++) {
+            const key = rowLabels ? rowLabels[r].key : `${keyPrefix}_${r}_${c}`;
+            const cls = previewClassForKey(taskId, key);
+            if (rowLabels) {
+              cells += `
+                <div class="flex items-center gap-3">
+                  <span class="math-var text-sm font-semibold text-navy-800 w-24 text-right">${rowLabels[r].lbl}</span>
+                  <div class="w-28 px-2.5 py-1.5 text-center font-mono text-sm rounded-lg border ${cls}">
+                    ${formatPreviewNum(matrix[r][0])}
+                  </div>
+                </div>
+              `;
+            } else {
+              cells += `
+                <div class="flex flex-col items-center">
+                  <span class="text-[10px] font-semibold text-navy-700 mb-0.5">${keyPrefix}(${r + 1},${c + 1})</span>
+                  <div class="w-20 sm:w-24 px-2 py-1.5 text-center font-mono text-xs sm:text-sm rounded-lg border ${cls}">
+                    ${formatPreviewNum(matrix[r][c])}
+                  </div>
+                </div>
+              `;
+            }
+          }
+        }
+        previewHTML = `
+          <div class="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 inline-flex items-center gap-3 overflow-x-auto max-w-full">
+            <span class="math-var text-lg font-bold text-navy-900">${matrixSym}</span>
+            <span class="text-lg">=</span>
+            <div class="matrix-bracket ${gridColsCls}">${cells}</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="p-4 rounded-xl border border-slate-200 bg-white">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-navy-900">${title}</h4>
+            <span class="text-[11px] font-mono text-slate-500">${expRows}×${expCols} CSV</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-navy-950 text-slate-100 border border-navy-800 flex flex-wrap items-center justify-between gap-2">
+            <code class="text-xs font-mono text-emerald-300 overflow-x-auto">${matlabCmd}</code>
+            <button type="button" onclick="copyMATLABCommand(\`${matlabCmd}\`)"
+              class="px-2 py-1 text-[11px] font-semibold rounded bg-navy-800 hover:bg-navy-700 text-white border border-slate-600 transition shrink-0">
+              Copy
+            </button>
+          </div>
+          <div id="${dzId}"
+            class="mt-3 border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50 hover:bg-slate-100/80">
+            <input id="${inputId}" type="file" accept=".csv,.txt" class="hidden" />
+            <p class="text-xs sm:text-sm font-semibold text-navy-900">
+              Drag &amp; drop <span class="font-mono">${fileNameHint}</span> here, or <span class="text-gold-600 underline">browse</span>
+            </p>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              ${loadedFile ? `Loaded: <span class="font-mono font-semibold text-navy-900">${escapeHtml(loadedFile)}</span>` : `Accepts ${expRows}×${expCols} MATLAB CSV`}
+            </p>
+          </div>
+          ${parseErr ? `<p class="mt-2 text-xs font-semibold text-red-600">${escapeHtml(parseErr)}</p>` : ''}
+          ${previewHTML}
+        </div>
+      `;
+    }
+
+    function finalizeValidation(taskId, allOk, fields, messages) {
+      appState.feedback[taskId] = { allOk, fields, messages };
+      appState.status[taskId] = allOk ? 'passed' : 'try_again';
+
+      if (allTasksPassed() && !appState.completedAt) {
+        appState.completedAt = new Date();
+      } else if (!allTasksPassed()) {
+        appState.completedAt = null;
+      }
+
+      renderSidebar();
+      renderActiveTask();
+    }
+
+    // =========================================================================
+    // SHARED UI RENDER HELPERS
+    // =========================================================================
+    function renderParamGrid(items) {
+      return `
+        <div class="mt-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Given Parameters</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+            ${items.map(item => `
+              <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex flex-col justify-between">
+                <span class="text-[11px] text-slate-500 truncate">${item.desc}</span>
+                <div class="mt-1 flex items-baseline gap-1.5">
+                  <span class="math-var text-base font-semibold text-navy-900">${item.sym}</span>
+                  <span class="text-slate-400 text-sm">=</span>
+                  <span class="font-mono text-sm font-bold text-navy-900">${item.val}</span>
+                  ${item.unit ? `<span class="text-[11px] text-slate-500">${item.unit}</span>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFeedbackBanner(taskId) {
+      const fb = appState.feedback[taskId];
+      if (!fb) return '';
+
+      if (fb.allOk) {
+        const nextTab = taskId < 6 ? taskId + 1 : (allTasksPassed() ? 7 : null);
+        const nextBtnLabel = taskId < 6 ? `Proceed to Task ${taskId + 1} →` : 'View Completion Certificate →';
+        return `
+          <div class="mt-5 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <div>
+                <h4 class="font-bold text-sm">Task ${taskId} Passed!</h4>
+                <p class="text-xs text-emerald-800 mt-0.5">All numerical entries are within tolerance. Great work.</p>
+              </div>
+            </div>
+            ${nextTab ? `
+              <button type="button" onclick="selectTab(${nextTab})"
+                class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
+                ${nextBtnLabel}
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-300 text-red-900">
+          <div class="flex items-center gap-2 font-bold text-sm mb-1.5">
+            <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Not Quite — Review Highlighted Entries &amp; Try Again
+          </div>
+          <ul class="list-disc list-inside text-xs space-y-1 text-red-800">
+            ${fb.messages.map(m => `<li>${m}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SIDEBAR & TAB NAVIGATION
+    // =========================================================================
+    function selectTab(tabId) {
+      if (tabId === 7 && !allTasksPassed()) return;
+      appState.activeTab = tabId;
+      renderSidebar();
+      renderActiveTask();
+    }
+
+    function renderSidebar() {
+      const passedCount = countPassed();
+      document.getElementById('progressText').textContent = `${passedCount} / 6 Passed`;
+      document.getElementById('progressBar').style.width = `${(passedCount / 6) * 100}%`;
+
+      const unlockedCert = allTasksPassed();
+      const nav = document.getElementById('taskNav');
+
+      nav.innerHTML = TASKS_META.map(t => {
+        const isActive = appState.activeTab === t.id;
+        const isCert = t.id === 7;
+        const locked = isCert && !unlockedCert;
+
+        let badge = '';
+        if (isCert) {
+          badge = unlockedCert
+            ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-gold-500 text-navy-950">Ready</span>'
+            : '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-slate-200 text-slate-500">Locked</span>';
+        } else {
+          const st = appState.status[t.id];
+          if (st === 'passed') {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-emerald-700">Passed</span>';
+          } else if (st === 'try_again') {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-red-100 text-red-700">Retry</span>';
+          } else {
+            badge = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-slate-100 text-slate-500">Pending</span>';
+          }
+        }
+
+        const baseClasses = isActive
+          ? 'bg-navy-900 text-white shadow-sm'
+          : locked
+            ? 'bg-slate-50 text-slate-400 cursor-not-allowed opacity-70'
+            : 'hover:bg-slate-100 text-slate-700';
+
+        return `
+          <button type="button"
+            onclick="${locked ? '' : `selectTab(${t.id})`}"
+            ${locked ? 'disabled' : ''}
+            class="text-left px-3 py-2.5 rounded-lg transition flex items-center justify-between gap-2 shrink-0 lg:w-full ${baseClasses}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold uppercase tracking-wider ${isActive ? 'text-gold-500' : 'text-slate-400'}">${t.short}</div>
+              <div class="text-sm font-semibold truncate">${t.title}</div>
+              <div class="text-[11px] truncate ${isActive ? 'text-slate-300' : 'text-slate-400'}">${t.subtitle}</div>
+            </div>
+            <div class="shrink-0">${badge}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderActiveTask() {
+      const container = document.getElementById('taskContainer');
+      switch (appState.activeTab) {
+        case 1:
+          container.innerHTML = renderTask1();
+          bindDropzone('dz_t1_A', 'in_t1_A', (f, t) => handleCSVUpload(1, 'A', 3, 3, false, f, t));
+          bindDropzone('dz_t1_B', 'in_t1_B', (f, t) => handleCSVUpload(1, 'B', 3, 2, false, f, t));
+          break;
+        case 2:
+          container.innerHTML = renderTask2();
+          bindDropzone('dz_t2_V', 'in_t2_V', (f, t) => handleCSVUpload(2, 'V', 3, 1, true, f, t));
+          break;
+        case 3:
+          container.innerHTML = renderTask3();
+          bindDropzone('dz_t3_A', 'in_t3_A', (f, t) => handleCSVUpload(3, 'A', 2, 2, false, f, t));
+          bindDropzone('dz_t3_B', 'in_t3_B', (f, t) => handleCSVUpload(3, 'B', 2, 1, true, f, t));
+          break;
+        case 4:
+          container.innerHTML = renderTask4();
+          bindDropzone('dz_t4_V', 'in_t4_V', (f, t) => handleCSVUpload(4, 'V', 2, 1, true, f, t));
+          break;
+        case 5:
+          container.innerHTML = renderTask5();
+          bindDropzone('dz_t5_V', 'in_t5_V', (f, t) => handleCSVUpload(5, 'V', 2, 1, true, f, t));
+          break;
+        case 6:
+          container.innerHTML = renderTask6();
+          bindDropzone('dz_t6_A', 'in_t6_A', (f, t) => handleCSVUpload(6, 'A', 2, 2, false, f, t));
+          bindDropzone('dz_t6_B', 'in_t6_B', (f, t) => handleCSVUpload(6, 'B', 2, 1, true, f, t));
+          break;
+        case 7:
+          container.innerHTML = renderCertificateTab();
+          renderCertificateCanvas();
+          break;
+      }
+    }
+
+    // =========================================================================
+    // TASK 1: DDV DYNAMIC BODY-FRAME MODEL (LINEAR, 3x3 A & 3x2 B)
+    // =========================================================================
+    function computeTask1Exact() {
+      const p = appState.params[1];
+      const ordS = appState.orderings[1].state;
+      const ordU = appState.orderings[1].input;
+
+      const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      const B = [[0, 0], [0, 0], [0, 0]];
+
+      const rPsi = ordS.psi - 1;
+      const rWR = ordS.wR - 1;
+      const rWL = ordS.wL - 1;
+      const cUR = ordU.uR - 1;
+      const cUL = ordU.uL - 1;
+
+      A[rPsi][rWR] = p.r / p.L;
+      A[rPsi][rWL] = -p.r / p.L;
+      A[rWR][rWR] = -p.a_right;
+      B[rWR][cUR] = p.b_right;
+      A[rWL][rWL] = -p.a_left;
+      B[rWL][cUL] = p.b_left;
+
+      return { A, B };
+    }
+
+    function renderTask1() {
+      const p = appState.params[1];
+      const ordS = appState.orderings[1].state;
+      const ordU = appState.orderings[1].input;
+
+      const sSet = new Set([ordS.psi, ordS.wR, ordS.wL]);
+      const uSet = new Set([ordU.uR, ordU.uL]);
+      const validOrder = (sSet.size === 3 && uSet.size === 2);
+
+      const stateLabels = {};
+      stateLabels[ordS.psi] = 'ψ';
+      stateLabels[ordS.wR] = 'ω<sub>right</sub>';
+      stateLabels[ordS.wL] = 'ω<sub>left</sub>';
+
+      const inputLabels = {};
+      inputLabels[ordU.uR] = 'u<sub>right</sub>';
+      inputLabels[ordU.uL] = 'u<sub>left</sub>';
+
+      let matricesHTML = '';
+      if (!validOrder) {
+        matricesHTML = `
+          <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-medium">
+            Please ensure that state positions <strong>1, 2, 3</strong> are each assigned exactly once, and input positions <strong>1, 2</strong> are each assigned exactly once.
+          </div>
+        `;
+      } else {
+        matricesHTML = `
+          <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-8">
+            <div class="flex items-center gap-3">
+              <span class="math-vec text-lg font-semibold">x</span>
+              <span class="math-rm text-lg">=</span>
+              <div class="matrix-bracket grid-cols-1 text-base math-var">
+                <div>${stateLabels[1]}</div>
+                <div>${stateLabels[2]}</div>
+                <div>${stateLabels[3]}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="math-vec text-lg font-semibold">u</span>
+              <span class="math-rm text-lg">=</span>
+              <div class="matrix-bracket grid-cols-1 text-base math-var">
+                <div>${inputLabels[1]}</div>
+                <div>${inputLabels[2]}</div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-600 max-w-sm">
+              State equation: <span class="math-var text-sm text-navy-900"><u>x&#775;</u> = A<u>x</u> + B<u>u</u></span>. Export your <strong>3×3 A</strong> matrix and <strong>3×2 B</strong> matrix from MATLAB as CSV files (at least <strong>3 significant figures</strong>) and upload them below.
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 xl:grid-cols-2 gap-5">
+            ${renderCSVUploadBlock({
+              taskId: 1, slot: 'A', dzId: 'dz_t1_A', inputId: 'in_t1_A',
+              title: 'Upload State Matrix A', fileNameHint: 'lab1_task1_A.csv',
+              matlabCmd: `writematrix(A_mat, 'lab1_task1_A.csv')`,
+              expRows: 3, expCols: 3, matrixSym: 'A', keyPrefix: 'A'
+            })}
+            ${renderCSVUploadBlock({
+              taskId: 1, slot: 'B', dzId: 'dz_t1_B', inputId: 'in_t1_B',
+              title: 'Upload Input Matrix B', fileNameHint: 'lab1_task1_B.csv',
+              matlabCmd: `writematrix(B_mat, 'lab1_task1_B.csv')`,
+              expRows: 3, expCols: 2, matrixSym: 'B', keyPrefix: 'B'
+            })}
+          </div>
+
+          <div class="mt-6">
+            <button type="button" onclick="validateTask1()"
+              class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
+              Submit &amp; Check Task 1
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Task 1 of 6 • Linear State-Space</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">DDV Dynamic Body-Frame Model</h2>
+          </div>
+        </div>
+
+        ${renderParamGrid([
+          { desc: 'Wheel radius', sym: 'r', val: p.r, unit: 'm' },
+          { desc: 'Track width', sym: 'L', val: p.L, unit: 'm' },
+          { desc: 'Right motor pole', sym: 'a<sub>right</sub>', val: p.a_right, unit: '1/s' },
+          { desc: 'Left motor pole', sym: 'a<sub>left</sub>', val: p.a_left, unit: '1/s' },
+          { desc: 'Right motor gain', sym: 'b<sub>right</sub>', val: p.b_right, unit: 'rad/(s²·V)' },
+          { desc: 'Left motor gain', sym: 'b<sub>left</sub>', val: p.b_left, unit: 'rad/(s²·V)' }
+        ])}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+          <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-navy-800 mb-3">Step 1a: Assign State Variable Order (1, 2, 3)</h3>
+            <div class="grid grid-cols-3 gap-3">
+              ${[
+                { k: 'psi', lbl: 'ψ' },
+                { k: 'wR', lbl: 'ω<sub>right</sub>' },
+                { k: 'wL', lbl: 'ω<sub>left</sub>' }
+              ].map(item => `
+                <div>
+                  <label class="block text-sm math-var font-semibold text-navy-900 mb-1">${item.lbl}</label>
+                  <select onchange="updateTask1Order('state', '${item.k}', Number(this.value))"
+                    class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-navy-700">
+                    ${[1, 2, 3].map(n => `<option value="${n}" ${ordS[item.k] === n ? 'selected' : ''}>x${n}</option>`).join('')}
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-navy-800 mb-3">Step 1b: Assign Input Variable Order (1, 2)</h3>
+            <div class="grid grid-cols-2 gap-3">
+              ${[
+                { k: 'uR', lbl: 'u<sub>right</sub>' },
+                { k: 'uL', lbl: 'u<sub>left</sub>' }
+              ].map(item => `
+                <div>
+                  <label class="block text-sm math-var font-semibold text-navy-900 mb-1">${item.lbl}</label>
+                  <select onchange="updateTask1Order('input', '${item.k}', Number(this.value))"
+                    class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-navy-700">
+                    ${[1, 2].map(n => `<option value="${n}" ${ordU[item.k] === n ? 'selected' : ''}>u${n}</option>`).join('')}
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        ${matricesHTML}
+        ${renderFeedbackBanner(1)}
+      `;
+    }
+
+    function updateTask1Order(type, key, val) {
+      appState.orderings[1][type][key] = val;
+      appState.uploads[1] = { A: null, A_file: '', A_err: '', B: null, B_file: '', B_err: '' };
+      appState.feedback[1] = null;
+      if (appState.status[1] === 'passed') appState.status[1] = 'pending';
+      renderSidebar();
+      renderActiveTask();
+    }
+
+    function validateTask1() {
+      const up = appState.uploads[1];
+      if (!up.A || !up.B) {
+        const msgs = [];
+        if (!up.A) msgs.push('Please upload a valid 3×3 CSV file for matrix A.');
+        if (!up.B) msgs.push('Please upload a valid 3×2 CSV file for matrix B.');
+        finalizeValidation(1, false, {}, msgs);
+        return;
+      }
+
+      const { A, B } = computeTask1Exact();
+      const fields = {};
+      const messages = [];
+      let allOk = true;
+
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const key = `A_${r}_${c}`;
+          const studentVal = up.A[r][c];
+          const exactVal = A[r][c];
+          const ok = isClose(studentVal, exactVal);
+          fields[key] = ok;
+          if (!ok) {
+            allOk = false;
+            messages.push(getNumericHint(studentVal, exactVal, `Entry A(${r + 1},${c + 1})`));
+          }
+        }
+      }
+
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 2; c++) {
+          const key = `B_${r}_${c}`;
+          const studentVal = up.B[r][c];
+          const exactVal = B[r][c];
+          const ok = isClose(studentVal, exactVal);
+          fields[key] = ok;
+          if (!ok) {
+            allOk = false;
+            messages.push(getNumericHint(studentVal, exactVal, `Entry B(${r + 1},${c + 1})`));
+          }
+        }
+      }
+
+      finalizeValidation(1, allOk, fields, messages);
+    }
+
+    // =========================================================================
+    // TASK 2: DDV KINEMATIC WORLD-FRAME MODEL (NONLINEAR)
+    // =========================================================================
+    function renderTask2() {
+      const p = appState.params[2];
+      return `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Task 2 of 6 • Nonlinear State Equation</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">DDV Kinematic World-Frame Model</h2>
+          </div>
+        </div>
+
+        ${renderParamGrid([
+          { desc: 'Wheel radius', sym: 'r', val: p.r, unit: 'm' },
+          { desc: 'Track width', sym: 'L', val: p.L, unit: 'm' },
+          { desc: 'Right wheel speed (u₁)', sym: 'ω<sub>right</sub>', val: p.w_right, unit: 'rad/s' },
+          { desc: 'Left wheel speed (u₂)', sym: 'ω<sub>left</sub>', val: p.w_left, unit: 'rad/s' },
+          { desc: 'Yaw angle (z₃)', sym: 'ψ', val: p.psi, unit: 'rad' }
+        ])}
+
+        <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          Given the state vector <span class="math-var text-sm text-navy-900"><u>z</u> = [x, y, ψ]<sup>T</sup></span> and input vector <span class="math-var text-sm text-navy-900"><u>u</u> = [ω<sub>right</sub>, ω<sub>left</sub>]<sup>T</sup> = [u<sub>1</sub>, u<sub>2</sub>]<sup>T</sup></span>, compute <span class="math-var text-sm text-navy-900"><u>z&#775;</u> = <u>f</u>(<u>z</u>, <u>u</u>)</span> in MATLAB (using <strong>RADIANS</strong> for <span class="math-var">ψ</span>, to at least <strong>3 significant figures</strong>) and upload the resulting 3×1 column vector as a CSV file.
+        </div>
+
+        <div class="mt-5">
+          ${renderCSVUploadBlock({
+            taskId: 2, slot: 'V', dzId: 'dz_t2_V', inputId: 'in_t2_V',
+            title: 'Upload State Derivative Vector ż = [ẋ; ẏ; ψ̇]', fileNameHint: 'lab1_task2.csv',
+            matlabCmd: `writematrix(z_dot(:), 'lab1_task2.csv')`,
+            expRows: 3, expCols: 1, matrixSym: '<u>z&#775;</u>',
+            rowLabels: [
+              { key: 'xdot', lbl: 'x&#775; (m/s)' },
+              { key: 'ydot', lbl: 'y&#775; (m/s)' },
+              { key: 'psidot', lbl: 'ψ&#775; (rad/s)' }
+            ]
+          })}
+        </div>
+
+        <div class="mt-6">
+          <button type="button" onclick="validateTask2()"
+            class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
+            Submit &amp; Check Task 2
+          </button>
+        </div>
+
+        ${renderFeedbackBanner(2)}
+      `;
+    }
+
+    function validateTask2() {
+      const up = appState.uploads[2];
+      if (!up.V) {
+        finalizeValidation(2, false, {}, ['Please upload a valid 3×1 CSV file for ż = [ẋ; ẏ; ψ̇].']);
+        return;
+      }
+
+      const p = appState.params[2];
+      const V = (p.r / 2) * (p.w_right + p.w_left);
+      const exact = {
+        xdot: V * Math.cos(p.psi),
+        ydot: V * Math.sin(p.psi),
+        psidot: (p.r / p.L) * (p.w_right - p.w_left)
+      };
+
+      const degCos = V * Math.cos(p.psi * Math.PI / 180);
+      const degSin = V * Math.sin(p.psi * Math.PI / 180);
+
+      const checks = [
+        {
+          key: 'xdot', idx: 0, lbl: 'ẋ',
+          extra: val => {
+            if (isClose(val, degCos)) return 'It looks like you used degrees instead of radians for cos(ψ).';
+            if (isClose(val, 2 * exact.xdot)) return 'Did you forget the factor of 1/2 in V = (r/2)(u₁ + u₂)?';
+            return null;
+          }
+        },
+        {
+          key: 'ydot', idx: 1, lbl: 'ẏ',
+          extra: val => {
+            if (isClose(val, degSin)) return 'It looks like you used degrees instead of radians for sin(ψ).';
+            if (isClose(val, 2 * exact.ydot)) return 'Did you forget the factor of 1/2 in V = (r/2)(u₁ + u₂)?';
+            return null;
+          }
+        },
+        { key: 'psidot', idx: 2, lbl: 'ψ̇', extra: null }
+      ];
+
+      const fields = {};
+      const messages = [];
+      let allOk = true;
+
+      checks.forEach(c => {
+        const studentVal = up.V[c.idx][0];
+        const ok = isClose(studentVal, exact[c.key]);
+        fields[c.key] = ok;
+        if (!ok) {
+          allOk = false;
+          messages.push(getNumericHint(studentVal, exact[c.key], c.lbl, c.extra));
+        }
+      });
+
+      finalizeValidation(2, allOk, fields, messages);
+    }
+
+    // =========================================================================
+    // TASK 3: AIRCRAFT LANDING GEAR SYSTEM (LINEAR, 2x2 A & 2x1 B)
+    // =========================================================================
+    function computeTask3Exact() {
+      const p = appState.params[3];
+      const ord = appState.orderings[3].state;
+
+      const A = [[0, 0], [0, 0]];
+      const B = [[0], [0]];
+
+      const rZ = ord.z - 1;
+      const rZd = ord.zdot - 1;
+
+      A[rZ][rZd] = 1;
+      A[rZd][rZ] = -p.K / p.M;
+      A[rZd][rZd] = -p.beta / p.M;
+      B[rZd][0] = 1 / p.M;
+
+      return { A, B };
+    }
+
+    function renderTask3() {
+      const p = appState.params[3];
+      const ord = appState.orderings[3].state;
+      const validOrder = ord.z !== ord.zdot;
+
+      const stateLabels = {};
+      stateLabels[ord.z] = 'z';
+      stateLabels[ord.zdot] = 'z&#775;';
+
+      let matricesHTML = '';
+      if (!validOrder) {
+        matricesHTML = `
+          <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-medium">
+            Please assign positions <strong>1</strong> and <strong>2</strong> uniquely to <span class="math-var">z</span> and <span class="math-var">z&#775;</span>.
+          </div>
+        `;
+      } else {
+        matricesHTML = `
+          <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-8">
+            <div class="flex items-center gap-3">
+              <span class="math-vec text-lg font-semibold">x</span>
+              <span class="math-rm text-lg">=</span>
+              <div class="matrix-bracket grid-cols-1 text-base math-var">
+                <div>${stateLabels[1]}</div>
+                <div>${stateLabels[2]}</div>
+              </div>
+            </div>
+            <div class="text-sm text-slate-600">
+              <div>Input: <span class="math-var text-base text-navy-900">u = f</span> &nbsp;|&nbsp; State Equation: <span class="math-var text-base text-navy-900"><u>x&#775;</u> = A<u>x</u> + B u</span></div>
+              <div class="text-xs text-slate-500 mt-1">Export your <strong>2×2 A</strong> matrix and <strong>2×1 B</strong> vector from MATLAB as CSV files (at least <strong>3 significant figures</strong>) and upload them below.</div>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 xl:grid-cols-2 gap-5">
+            ${renderCSVUploadBlock({
+              taskId: 3, slot: 'A', dzId: 'dz_t3_A', inputId: 'in_t3_A',
+              title: 'Upload State Matrix A', fileNameHint: 'lab1_task3_A.csv',
+              matlabCmd: `writematrix(A_mat, 'lab1_task3_A.csv')`,
+              expRows: 2, expCols: 2, matrixSym: 'A', keyPrefix: 'A'
+            })}
+            ${renderCSVUploadBlock({
+              taskId: 3, slot: 'B', dzId: 'dz_t3_B', inputId: 'in_t3_B',
+              title: 'Upload Input Matrix B', fileNameHint: 'lab1_task3_B.csv',
+              matlabCmd: `writematrix(B_mat(:), 'lab1_task3_B.csv')`,
+              expRows: 2, expCols: 1, matrixSym: 'B', keyPrefix: 'B'
+            })}
+          </div>
+
+          <div class="mt-6">
+            <button type="button" onclick="validateTask3()"
+              class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
+              Submit &amp; Check Task 3
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Task 3 of 6 • Linear State-Space</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Aircraft Landing Gear System</h2>
+          </div>
+        </div>
+
+        ${renderParamGrid([
+          { desc: 'Aircraft mass', sym: 'M', val: p.M, unit: 'kg' },
+          { desc: 'Shock absorber damping', sym: 'β', val: p.beta, unit: 'N·s/m' },
+          { desc: 'Spring stiffness', sym: 'K', val: p.K, unit: 'N/m' }
+        ])}
+
+        <div class="mt-5 p-4 rounded-xl border border-slate-200 bg-white max-w-md">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-navy-800 mb-3">Step 3a: Assign State Variable Order (1, 2)</h3>
+          <div class="grid grid-cols-2 gap-4">
+            ${[
+              { k: 'z', lbl: 'z (position)' },
+              { k: 'zdot', lbl: 'z&#775; (velocity)' }
+            ].map(item => `
+              <div>
+                <label class="block text-sm math-var font-semibold text-navy-900 mb-1">${item.lbl}</label>
+                <select onchange="updateTask3Order('${item.k}', Number(this.value))"
+                  class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-navy-700">
+                  ${[1, 2].map(n => `<option value="${n}" ${ord[item.k] === n ? 'selected' : ''}>x${n}</option>`).join('')}
+                </select>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        ${matricesHTML}
+        ${renderFeedbackBanner(3)}
+      `;
+    }
+
+    function updateTask3Order(key, val) {
+      appState.orderings[3].state[key] = val;
+      appState.uploads[3] = { A: null, A_file: '', A_err: '', B: null, B_file: '', B_err: '' };
+      appState.feedback[3] = null;
+      if (appState.status[3] === 'passed') appState.status[3] = 'pending';
+      renderSidebar();
+      renderActiveTask();
+    }
+
+    function validateTask3() {
+      const up = appState.uploads[3];
+      if (!up.A || !up.B) {
+        const msgs = [];
+        if (!up.A) msgs.push('Please upload a valid 2×2 CSV file for matrix A.');
+        if (!up.B) msgs.push('Please upload a valid 2×1 CSV file for matrix B.');
+        finalizeValidation(3, false, {}, msgs);
+        return;
+      }
+
+      const { A, B } = computeTask3Exact();
+      const fields = {};
+      const messages = [];
+      let allOk = true;
+
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 2; c++) {
+          const key = `A_${r}_${c}`;
+          const studentVal = up.A[r][c];
+          const exactVal = A[r][c];
+          const ok = isClose(studentVal, exactVal);
+          fields[key] = ok;
+          if (!ok) {
+            allOk = false;
+            messages.push(getNumericHint(studentVal, exactVal, `Entry A(${r + 1},${c + 1})`));
+          }
+        }
+      }
+
+      for (let r = 0; r < 2; r++) {
+        const key = `B_${r}_0`;
+        const studentVal = up.B[r][0];
+        const exactVal = B[r][0];
+        const ok = isClose(studentVal, exactVal);
+        fields[key] = ok;
+        if (!ok) {
+          allOk = false;
+          messages.push(getNumericHint(studentVal, exactVal, `Entry B(${r + 1},1)`));
+        }
+      }
+
+      finalizeValidation(3, allOk, fields, messages);
+    }
+
+    // =========================================================================
+    // TASK 4: TWO-TANK SYSTEM (NONLINEAR)
+    // =========================================================================
+    function renderTask4() {
+      const p = appState.params[4];
+      return `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Task 4 of 6 • Nonlinear State Equation</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Two-Tank Hydraulic System</h2>
+          </div>
+        </div>
+
+        ${renderParamGrid([
+          { desc: 'Tank 1 area', sym: 'A<sub>1</sub>', val: p.A1, unit: 'm²' },
+          { desc: 'Tank 2 area', sym: 'A<sub>2</sub>', val: p.A2, unit: 'm²' },
+          { desc: 'Tank 1 rate coeff.', sym: 'c<sub>1</sub>', val: p.c1, unit: 'm<sup>2.5</sup>/s' },
+          { desc: 'Tank 2 rate coeff.', sym: 'c<sub>2</sub>', val: p.c2, unit: 'm<sup>2.5</sup>/s' },
+          { desc: 'Tank 1 water height', sym: 'h<sub>1</sub>', val: p.h1, unit: 'm' },
+          { desc: 'Tank 2 water height', sym: 'h<sub>2</sub>', val: p.h2, unit: 'm' },
+          { desc: 'Input flow rate', sym: 'q<sub>in</sub>', val: p.q_in, unit: 'm³/s' }
+        ])}
+
+        <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          With state vector <span class="math-var text-sm text-navy-900"><u>x</u> = [h<sub>1</sub>, h<sub>2</sub>]<sup>T</sup></span> and input <span class="math-var text-sm text-navy-900">u = q<sub>in</sub></span>, compute <span class="math-var text-sm text-navy-900"><u>x&#775;</u> = <u>f</u>(<u>x</u>, u)</span> in MATLAB (to at least <strong>3 significant figures</strong>) and upload the resulting 2×1 column vector as a CSV file.
+        </div>
+
+        <div class="mt-5">
+          ${renderCSVUploadBlock({
+            taskId: 4, slot: 'V', dzId: 'dz_t4_V', inputId: 'in_t4_V',
+            title: 'Upload State Derivative Vector ẋ = [ḣ₁; ḣ₂]', fileNameHint: 'lab1_task4.csv',
+            matlabCmd: `writematrix(x_dot(:), 'lab1_task4.csv')`,
+            expRows: 2, expCols: 1, matrixSym: '<u>x&#775;</u>',
+            rowLabels: [
+              { key: 'h1dot', lbl: 'h&#775;<sub>1</sub> (m/s)' },
+              { key: 'h2dot', lbl: 'h&#775;<sub>2</sub> (m/s)' }
+            ]
+          })}
+        </div>
+
+        <div class="mt-6">
+          <button type="button" onclick="validateTask4()"
+            class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
+            Submit &amp; Check Task 4
+          </button>
+        </div>
+
+        ${renderFeedbackBanner(4)}
+      `;
+    }
+
+    function validateTask4() {
+      const up = appState.uploads[4];
+      if (!up.V) {
+        finalizeValidation(4, false, {}, ['Please upload a valid 2×1 CSV file for ẋ = [ḣ₁; ḣ₂].']);
+        return;
+      }
+
+      const p = appState.params[4];
+      const exact = {
+        h1dot: (p.q_in - p.c1 * Math.sqrt(p.h1)) / p.A1,
+        h2dot: (p.c1 * Math.sqrt(p.h1) - p.c2 * Math.sqrt(p.h2)) / p.A2
+      };
+
+      const noDivA1 = p.q_in - p.c1 * Math.sqrt(p.h1);
+      const noDivA2 = p.c1 * Math.sqrt(p.h1) - p.c2 * Math.sqrt(p.h2);
+
+      const checks = [
+        {
+          key: 'h1dot', idx: 0, lbl: 'ḣ₁',
+          extra: val => isClose(val, noDivA1) ? 'Did you forget to divide by tank cross-sectional area A₁?' : null
+        },
+        {
+          key: 'h2dot', idx: 1, lbl: 'ḣ₂',
+          extra: val => isClose(val, noDivA2) ? 'Did you forget to divide by tank cross-sectional area A₂?' : null
+        }
+      ];
+
+      const fields = {};
+      const messages = [];
+      let allOk = true;
+
+      checks.forEach(c => {
+        const studentVal = up.V[c.idx][0];
+        const ok = isClose(studentVal, exact[c.key]);
+        fields[c.key] = ok;
+        if (!ok) {
+          allOk = false;
+          messages.push(getNumericHint(studentVal, exact[c.key], c.lbl, c.extra));
+        }
+      });
+
+      finalizeValidation(4, allOk, fields, messages);
+    }
+
+    // =========================================================================
+    // TASK 5: SINGLE-LINK MANIPULATOR — TRUE NONLINEAR MODEL
+    // =========================================================================
+    function renderTask5() {
+      const p = appState.params[5];
+      return `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Task 5 of 6 • Nonlinear State Equation</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Single-Link Manipulator (True Nonlinear Model)</h2>
+          </div>
+        </div>
+
+        ${renderParamGrid([
+          { desc: 'Mass', sym: 'm', val: p.m, unit: 'kg' },
+          { desc: 'Link length', sym: 'l', val: p.l, unit: 'm' },
+          { desc: 'Gravity', sym: 'g', val: p.g, unit: 'm/s²' },
+          { desc: 'Damping coeff.', sym: 'β', val: p.beta, unit: 'N·m·s/rad' },
+          { desc: 'Moment of inertia', sym: 'J', val: p.J, unit: 'kg·m²' },
+          { desc: 'Angle (rad)', sym: 'θ', val: p.theta, unit: 'rad' },
+          { desc: 'Angular velocity', sym: 'θ&#775;', val: p.theta_dot, unit: 'rad/s' },
+          { desc: 'Applied torque', sym: 'τ', val: p.tau, unit: 'N·m' }
+        ])}
+
+        <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          With state vector <span class="math-var text-sm text-navy-900"><u>x</u> = [θ&#775;, θ]<sup>T</sup></span> and input <span class="math-var text-sm text-navy-900">u = τ</span>, compute <span class="math-var text-sm text-navy-900"><u>x&#775;</u> = <u>f</u>(<u>x</u>, u)</span> in MATLAB (using <strong>RADIANS</strong> for <span class="math-var">sin(θ)</span>, to at least <strong>3 significant figures</strong>) and upload the resulting 2×1 column vector as a CSV file.
+        </div>
+
+        <div class="mt-5">
+          ${renderCSVUploadBlock({
+            taskId: 5, slot: 'V', dzId: 'dz_t5_V', inputId: 'in_t5_V',
+            title: 'Upload State Derivative Vector ẋ = [θ̈; θ̇]', fileNameHint: 'lab1_task5.csv',
+            matlabCmd: `writematrix(x_dot(:), 'lab1_task5.csv')`,
+            expRows: 2, expCols: 1, matrixSym: '<u>x&#775;</u>',
+            rowLabels: [
+              { key: 'thddot', lbl: 'θ&#776; (rad/s²)' },
+              { key: 'thdot', lbl: 'θ&#775; (rad/s)' }
+            ]
+          })}
+        </div>
+
+        <div class="mt-6">
+          <button type="button" onclick="validateTask5()"
+            class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
+            Submit &amp; Check Task 5
+          </button>
+        </div>
+
+        ${renderFeedbackBanner(5)}
+      `;
+    }
+
+    function validateTask5() {
+      const up = appState.uploads[5];
+      if (!up.V) {
+        finalizeValidation(5, false, {}, ['Please upload a valid 2×1 CSV file for ẋ = [θ̈; θ̇].']);
+        return;
+      }
+
+      const p = appState.params[5];
+      const exact = {
+        thddot: (p.tau - p.beta * p.theta_dot - p.m * p.g * p.l * Math.sin(p.theta)) / p.J,
+        thdot: p.theta_dot
+      };
+
+      const degVal = (p.tau - p.beta * p.theta_dot - p.m * p.g * p.l * Math.sin(p.theta * Math.PI / 180)) / p.J;
+      const linVal = (p.tau - p.beta * p.theta_dot - p.m * p.g * p.l * p.theta) / p.J;
+
+      const checks = [
+        {
+          key: 'thddot', idx: 0, lbl: 'θ̈ (1st entry)',
+          extra: val => {
+            if (isClose(val, degVal)) return 'It looks like you used degrees instead of radians for sin(θ).';
+            if (isClose(val, linVal) && !isClose(exact.thddot, linVal)) return 'Use the true nonlinear term sin(θ), not the linearized θ.';
+            return null;
+          }
+        },
+        { key: 'thdot', idx: 1, lbl: 'θ̇ (2nd entry)', extra: null }
+      ];
+
+      const fields = {};
+      const messages = [];
+      let allOk = true;
+
+      checks.forEach(c => {
+        const studentVal = up.V[c.idx][0];
+        const ok = isClose(studentVal, exact[c.key]);
+        fields[c.key] = ok;
+        if (!ok) {
+          allOk = false;
+          messages.push(getNumericHint(studentVal, exact[c.key], c.lbl, c.extra));
+        }
+      });
+
+      finalizeValidation(5, allOk, fields, messages);
+    }
+
+    // =========================================================================
+    // TASK 6: SINGLE-LINK MANIPULATOR — LINEARIZED MODEL (2x2 A, 2x1 B)
+    // =========================================================================
+    function computeTask6Exact() {
+      const p = appState.params[6];
+      const ord = appState.orderings[6].state;
+
+      const A = [[0, 0], [0, 0]];
+      const B = [[0], [0]];
+
+      const rThd = ord.thdot - 1;
+      const rTh = ord.th - 1;
+
+      A[rThd][rThd] = -p.beta / p.J;
+      A[rThd][rTh] = -(p.m * p.g * p.l) / p.J;
+      B[rThd][0] = 1 / p.J;
+      A[rTh][rThd] = 1;
+
+      return { A, B };
+    }
+
+    function renderTask6() {
+      const p = appState.params[6];
+      const ord = appState.orderings[6].state;
+      const validOrder = ord.thdot !== ord.th;
+
+      const stateLabels = {};
+      stateLabels[ord.thdot] = 'θ&#775;';
+      stateLabels[ord.th] = 'θ';
+
+      let matricesHTML = '';
+      if (!validOrder) {
+        matricesHTML = `
+          <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-medium">
+            Please assign positions <strong>1</strong> and <strong>2</strong> uniquely to <span class="math-var">θ&#775;</span> and <span class="math-var">θ</span>.
+          </div>
+        `;
+      } else {
+        matricesHTML = `
+          <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-8">
+            <div class="flex items-center gap-3">
+              <span class="math-vec text-lg font-semibold">x</span>
+              <span class="math-rm text-lg">=</span>
+              <div class="matrix-bracket grid-cols-1 text-base math-var">
+                <div>${stateLabels[1]}</div>
+                <div>${stateLabels[2]}</div>
+              </div>
+            </div>
+            <div class="text-sm text-slate-600">
+              <div>Input: <span class="math-var text-base text-navy-900">u = τ</span> &nbsp;|&nbsp; State Equation: <span class="math-var text-base text-navy-900"><u>x&#775;</u> = A<u>x</u> + B u</span></div>
+              <div class="text-xs text-slate-500 mt-1">Export your <strong>2×2 A</strong> matrix and <strong>2×1 B</strong> vector from MATLAB as CSV files (at least <strong>3 significant figures</strong>) and upload them below.</div>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 xl:grid-cols-2 gap-5">
+            ${renderCSVUploadBlock({
+              taskId: 6, slot: 'A', dzId: 'dz_t6_A', inputId: 'in_t6_A',
+              title: 'Upload State Matrix A', fileNameHint: 'lab1_task6_A.csv',
+              matlabCmd: `writematrix(A_mat, 'lab1_task6_A.csv')`,
+              expRows: 2, expCols: 2, matrixSym: 'A', keyPrefix: 'A'
+            })}
+            ${renderCSVUploadBlock({
+              taskId: 6, slot: 'B', dzId: 'dz_t6_B', inputId: 'in_t6_B',
+              title: 'Upload Input Matrix B', fileNameHint: 'lab1_task6_B.csv',
+              matlabCmd: `writematrix(B_mat(:), 'lab1_task6_B.csv')`,
+              expRows: 2, expCols: 1, matrixSym: 'B', keyPrefix: 'B'
+            })}
+          </div>
+
+          <div class="mt-6">
+            <button type="button" onclick="validateTask6()"
+              class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
+              Submit &amp; Check Task 6
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Task 6 of 6 • Linear State-Space</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Single-Link Manipulator (Linearized Model)</h2>
+          </div>
+        </div>
+
+        ${renderParamGrid([
+          { desc: 'Mass', sym: 'm', val: p.m, unit: 'kg' },
+          { desc: 'Link length', sym: 'l', val: p.l, unit: 'm' },
+          { desc: 'Gravity', sym: 'g', val: p.g, unit: 'm/s²' },
+          { desc: 'Damping coeff.', sym: 'β', val: p.beta, unit: 'N·m·s/rad' },
+          { desc: 'Moment of inertia', sym: 'J', val: p.J, unit: 'kg·m²' }
+        ])}
+
+        <div class="mt-5 p-4 rounded-xl border border-slate-200 bg-white max-w-md">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-navy-800 mb-3">Step 6a: Assign State Variable Order (1, 2)</h3>
+          <div class="grid grid-cols-2 gap-4">
+            ${[
+              { k: 'thdot', lbl: 'θ&#775; (angular velocity)' },
+              { k: 'th', lbl: 'θ (angular position)' }
+            ].map(item => `
+              <div>
+                <label class="block text-sm math-var font-semibold text-navy-900 mb-1">${item.lbl}</label>
+                <select onchange="updateTask6Order('${item.k}', Number(this.value))"
+                  class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-navy-700">
+                  ${[1, 2].map(n => `<option value="${n}" ${ord[item.k] === n ? 'selected' : ''}>x${n}</option>`).join('')}
+                </select>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        ${matricesHTML}
+        ${renderFeedbackBanner(6)}
+      `;
+    }
+
+    function updateTask6Order(key, val) {
+      appState.orderings[6].state[key] = val;
+      appState.uploads[6] = { A: null, A_file: '', A_err: '', B: null, B_file: '', B_err: '' };
+      appState.feedback[6] = null;
+      if (appState.status[6] === 'passed') appState.status[6] = 'pending';
+      renderSidebar();
+      renderActiveTask();
+    }
+
+    function validateTask6() {
+      const up = appState.uploads[6];
+      if (!up.A || !up.B) {
+        const msgs = [];
+        if (!up.A) msgs.push('Please upload a valid 2×2 CSV file for matrix A.');
+        if (!up.B) msgs.push('Please upload a valid 2×1 CSV file for matrix B.');
+        finalizeValidation(6, false, {}, msgs);
+        return;
+      }
+
+      const { A, B } = computeTask6Exact();
+      const fields = {};
+      const messages = [];
+      let allOk = true;
+
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 2; c++) {
+          const key = `A_${r}_${c}`;
+          const studentVal = up.A[r][c];
+          const exactVal = A[r][c];
+          const ok = isClose(studentVal, exactVal);
+          fields[key] = ok;
+          if (!ok) {
+            allOk = false;
+            messages.push(getNumericHint(studentVal, exactVal, `Entry A(${r + 1},${c + 1})`));
+          }
+        }
+      }
+
+      for (let r = 0; r < 2; r++) {
+        const key = `B_${r}_0`;
+        const studentVal = up.B[r][0];
+        const exactVal = B[r][0];
+        const ok = isClose(studentVal, exactVal);
+        fields[key] = ok;
+        if (!ok) {
+          allOk = false;
+          messages.push(getNumericHint(studentVal, exactVal, `Entry B(${r + 1},1)`));
+        }
+      }
+
+      finalizeValidation(6, allOk, fields, messages);
+    }
+
+    // =========================================================================
+    // COMPLETION CERTIFICATE TAB & CANVAS GENERATOR
+    // =========================================================================
+    function renderCertificateTab() {
+      const name = document.getElementById('studentName').value.trim();
+      const sid = document.getElementById('studentId').value.trim();
+      const missingInfo = !name || !sid;
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">All 6 Tasks Passed • Competency Verified</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Competency Completion Certificate</h2>
+          </div>
+          <button type="button" onclick="downloadCertificate()" ${missingInfo ? 'disabled' : ''}
+            class="px-5 py-2.5 rounded-lg font-semibold text-sm flex items-center gap-2 shadow transition ${missingInfo ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Certificate (.PNG)
+          </button>
+        </div>
+
+        ${missingInfo ? `
+          <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm">
+            <strong>Action Required:</strong> Please enter both your <strong>Student Name</strong> and <strong>Alpha</strong> in the top header bar to generate and download your official certificate.
+          </div>
+        ` : ''}
+
+        <div class="mt-5 flex justify-center bg-slate-100 p-3 sm:p-5 rounded-xl border border-slate-200 overflow-x-auto">
+          <canvas id="certCanvas" width="900" height="560" class="w-full max-w-[900px] h-auto rounded-lg shadow-lg bg-white"></canvas>
+        </div>
+      `;
+    }
+
+    function computeHash(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return ('00000000' + (h >>> 0).toString(16).toUpperCase()).slice(-8);
+    }
+
+    function getOrderString(taskId) {
+      if (taskId === 1) {
+        const s = appState.orderings[1].state;
+        const arr = [];
+        arr[s.psi - 1] = 'ψ';
+        arr[s.wR - 1] = 'ω_R';
+        arr[s.wL - 1] = 'ω_L';
+        return `x = [${arr.join(', ')}]^T`;
+      }
+      if (taskId === 2) return 'z = [x, y, ψ]^T';
+      if (taskId === 3) {
+        return appState.orderings[3].state.z === 1 ? 'x = [z, ż]^T' : 'x = [ż, z]^T';
+      }
+      if (taskId === 4) return 'x = [h1, h2]^T';
+      if (taskId === 5) return 'x = [θ̇, θ]^T';
+      if (taskId === 6) {
+        return appState.orderings[6].state.thdot === 1 ? 'x = [θ̇, θ]^T' : 'x = [θ, θ̇]^T';
+      }
+      return '';
+    }
+
+    function renderCertificateCanvas() {
+      const canvas = document.getElementById('certCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const name = document.getElementById('studentName').value.trim() || '— ENTER STUDENT NAME —';
+      const sid = document.getElementById('studentId').value.trim() || '— ENTER ALPHA —';
+      const ts = (appState.completedAt || new Date()).toLocaleString();
+      const hash = computeHash(`${name}|${sid}|${appState.seed}|${ts}`);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#0f2537';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+
+      ctx.strokeStyle = '#d4a017';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
+
+      ctx.fillStyle = '#0f2537';
+      ctx.fillRect(28, 28, W - 56, 102);
+
+      ctx.fillStyle = '#d4a017';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('EW306 — CONTROL SYSTEMS ENGINEERING', 54, 62);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.fillText('Lab #1: State Space Modeling — Competency Certificate', 54, 98);
+
+      ctx.fillStyle = '#d4a017';
+      ctx.fillRect(28, 130, W - 56, 4);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(54, 152, W - 108, 72);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(54, 152, W - 108, 72);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText('STUDENT NAME', 72, 174);
+      ctx.fillText('ALPHA', 360, 174);
+      ctx.fillText('COMPLETION TIMESTAMP', 590, 174);
+
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 17px Inter, sans-serif';
+      ctx.fillText(name, 72, 202);
+      ctx.fillText(sid, 360, 202);
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText(ts, 590, 202);
+
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText('COMPETENCY TASK SUMMARY', 54, 256);
+
+      const rows = [
+        'Task 1: DDV Dynamic Body-Frame Model (Linear)',
+        'Task 2: DDV Kinematic World-Frame Model (Nonlinear)',
+        'Task 3: Aircraft Landing Gear System (Linear)',
+        'Task 4: Two-Tank System (Nonlinear)',
+        'Task 5: Single-Link Manipulator — True Nonlinear Model',
+        'Task 6: Single-Link Manipulator — Linearized Model'
+      ];
+
+      rows.forEach((label, idx) => {
+        const y = 270 + idx * 36;
+        ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#ffffff';
+        ctx.fillRect(54, y, W - 108, 34);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.strokeRect(54, y, W - 108, 34);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.fillText(label, 68, y + 22);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = 'italic 13px Georgia, serif';
+        ctx.fillText(getOrderString(idx + 1), 545, y + 22);
+
+        ctx.fillStyle = '#059669';
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('PASSED ✓', W - 68, y + 22);
+        ctx.textAlign = 'left';
+      });
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 12px monospace';
+      ctx.fillText(`Verification Hash: EW306-L1-${hash}   |   Parameter Seed: #${appState.seed}`, 54, 514);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f2537';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillText('STATUS: COMPETENCY VERIFIED', W - 54, 514);
+    }
+
+    function downloadCertificate() {
+      const name = document.getElementById('studentName').value.trim();
+      const sid = document.getElementById('studentId').value.trim();
+      if (!name || !sid) return;
+      renderCertificateCanvas();
+      const canvas = document.getElementById('certCanvas');
+      const link = document.createElement('a');
+      const safeId = sid.replace(/[^a-zA-Z0-9_-]/g, '_');
+      link.download = `EW306_Lab1_Competency_${safeId}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('studentName').addEventListener('input', () => {
+      if (appState.activeTab === 7) renderActiveTask();
+    });
+    document.getElementById('studentId').addEventListener('input', () => {
+      if (appState.activeTab === 7) renderActiveTask();
+    });
+
+    const modal = document.getElementById('confirmModal');
+    document.getElementById('regenBtn').addEventListener('click', () => {
+      const hasProgress = Object.values(appState.status).some(s => s !== 'pending');
+      if (hasProgress) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        generateAllParameters();
+        renderSidebar();
+        renderActiveTask();
+      }
+    });
+
+    document.getElementById('cancelRegenBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('confirmRegenBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      generateAllParameters();
+      renderSidebar();
+      renderActiveTask();
+    });
+
+    // Boot application
+    generateAllParameters();
+    renderSidebar();
+    renderActiveTask();
+  </script>
+</body>
+</html>

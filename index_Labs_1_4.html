@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EW306 — Competency Evaluation Hub (Labs 1–4)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#091824',
+              900: '#0f2537',
+              800: '#173752',
+              700: '#1f496d',
+            },
+            gold: {
+              500: '#d4a017',
+              600: '#b8860b',
+              100: '#fdf6e3',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Hide horizontal scrollbar on mobile tab strip while preserving touch scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans h-screen flex flex-col overflow-hidden">
+
+  <!-- Compact Course Tab Bar -->
+  <nav class="bg-navy-950 text-white border-b border-navy-800 shrink-0 shadow-md z-20">
+    <div class="max-w-full mx-auto px-3 sm:px-5 flex items-center justify-between gap-3">
+
+      <!-- Left: Course Brand -->
+      <div class="flex items-center gap-2.5 py-2.5 shrink-0">
+        <span class="px-2 py-0.5 text-xs font-bold tracking-wider uppercase bg-gold-500 text-navy-950 rounded">EW306</span>
+        <span class="hidden md:inline text-xs font-semibold uppercase tracking-wider text-slate-300">
+          Competency Evaluation Hub
+        </span>
+      </div>
+
+      <!-- Center: Lab Tabs (1–4) -->
+      <div id="tabBar" role="tablist" aria-label="EW306 Labs"
+        class="flex items-stretch gap-1 overflow-x-auto no-scrollbar flex-1 sm:justify-center">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Right: Open Active Lab Standalone -->
+      <div class="shrink-0 py-2">
+        <a id="standaloneLink" href="ew306_lab_1_competency_evaluation.html" target="_blank" rel="noopener noreferrer"
+          title="Open the current lab in its own browser tab"
+          class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-navy-800 hover:bg-navy-700 text-slate-200 hover:text-white border border-slate-700 transition flex items-center gap-1.5">
+          <span class="hidden sm:inline">Open Tab</span>
+          <svg class="w-3.5 h-3.5 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- Persistent Multi-Tab Iframe Viewport -->
+  <main id="frameViewport" class="flex-1 relative bg-slate-100 w-full overflow-hidden">
+    <!-- Iframes are mounted here and toggled via visibility so student progress is preserved across tab switches -->
+  </main>
+
+  <script>
+    // =========================================================================
+    // LAB CONFIGURATION
+    // Update the 'file' paths below if your GitHub repository uses different
+    // filenames for any of the four lab HTML files.
+    // =========================================================================
+    const LABS = [
+      {
+        id: 'lab1',
+        short: 'Lab #1',
+        title: 'State Space Modeling',
+        file: 'ew306_lab_1_competency_evaluation.html'
+      },
+      {
+        id: 'lab2',
+        short: 'Lab #2',
+        title: 'DDV Simulation',
+        file: 'ew306_lab_2_competency_evaluation.html'
+      },
+      {
+        id: 'lab3',
+        short: 'Lab #3',
+        title: 'DDV Linearization',
+        file: 'ew306_lab_3_competency_evaluation.html'
+      },
+      {
+        id: 'lab4',
+        short: 'Lab #4',
+        title: 'Regulator Design',
+        file: 'ew306_lab_4_competency_evaluation.html'
+      }
+    ];
+
+    // Track currently active lab and which iframes have already been loaded
+    let activeLabId = LABS[0].id;
+    const mountedFrames = {};
+
+    // =========================================================================
+    // TAB RENDERING & PERSISTENT IFRAME MANAGEMENT
+    // =========================================================================
+    function renderTabs() {
+      const tabBar = document.getElementById('tabBar');
+      tabBar.innerHTML = LABS.map(lab => {
+        const isActive = lab.id === activeLabId;
+        const activeClasses = isActive
+          ? 'text-white border-gold-500 bg-navy-900'
+          : 'text-slate-300 border-transparent hover:text-white hover:bg-navy-900/60';
+
+        return `
+          <button type="button"
+            role="tab"
+            aria-selected="${isActive}"
+            onclick="selectLab('${lab.id}')"
+            class="px-3.5 sm:px-4 py-2.5 text-left border-b-[3px] transition flex items-center gap-2 shrink-0 rounded-t-md ${activeClasses}">
+            <span class="text-xs font-bold uppercase tracking-wider ${isActive ? 'text-gold-500' : 'text-slate-400'}">${lab.short}</span>
+            <span class="hidden lg:inline text-xs font-medium">${lab.title}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function ensureFrameMounted(lab) {
+      if (mountedFrames[lab.id]) return mountedFrames[lab.id];
+
+      const viewport = document.getElementById('frameViewport');
+      const iframe = document.createElement('iframe');
+      iframe.id = `frame_${lab.id}`;
+      iframe.src = lab.file;
+      iframe.title = `EW306 ${lab.short}: ${lab.title}`;
+      iframe.className = 'w-full h-full border-0 block bg-slate-100';
+      viewport.appendChild(iframe);
+
+      mountedFrames[lab.id] = iframe;
+      return iframe;
+    }
+
+    function selectLab(labId, updateHash = true) {
+      const lab = LABS.find(l => l.id === labId) || LABS[0];
+      activeLabId = lab.id;
+
+      // Lazily mount the selected lab's iframe on first visit
+      ensureFrameMounted(lab);
+
+      // Show active iframe, hide others without unloading them
+      Object.entries(mountedFrames).forEach(([id, frame]) => {
+        if (id === activeLabId) {
+          frame.classList.remove('hidden');
+        } else {
+          frame.classList.add('hidden');
+        }
+      });
+
+      // Update standalone pop-out link and page title
+      const standalone = document.getElementById('standaloneLink');
+      standalone.href = lab.file;
+      document.title = `EW306 ${lab.short}: ${lab.title} — Competency Hub`;
+
+      // Sync URL hash (allows direct links like .../#lab3)
+      if (updateHash && window.location.hash !== `#${lab.id}`) {
+        history.replaceState(null, '', `#${lab.id}`);
+      }
+
+      renderTabs();
+    }
+
+    // Read initial tab from URL hash if provided (e.g., index.html#lab2)
+    function initFromHash() {
+      const hashId = window.location.hash.replace('#', '').toLowerCase();
+      const match = LABS.find(l => l.id === hashId);
+      selectLab(match ? match.id : LABS[0].id, false);
+    }
+
+    window.addEventListener('hashchange', initFromHash);
+
+    // Boot hub
+    initFromHash();
+  </script>
+</body>
+</html>
